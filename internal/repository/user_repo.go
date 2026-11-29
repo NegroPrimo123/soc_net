@@ -188,13 +188,13 @@ func (r *UserRepository) UpdateProfile(userID int, req models.UpdateProfileReque
 		req.ProfileBgEffect = "none"
 	}
 	if req.VIPTheme == "" {
-		req.VIPTheme = "vip-gold"
+		req.VIPTheme = "none"
 	}
 	if req.VIPBadge == "" {
-		req.VIPBadge = "crown"
+		req.VIPBadge = "none"
 	}
 	if req.VIPNicknameGradient == "" {
-		req.VIPNicknameGradient = "shimmer-gold"
+		req.VIPNicknameGradient = "none"
 	}
 
 	query := `

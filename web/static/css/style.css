@@ -11907,9 +11907,14 @@ input:checked + .toggle-slider:before {
    VIP КЛУБ & ЭКСКЛЮЗИВНАЯ КАСТОМИЗАЦИЯ ПРОФИЛЯ (500 ₽)
    ========================================================= */
 
-@keyframes textShimmer {
-    0% { background-position: 0% 50%; }
-    100% { background-position: 200% 50%; }
+/* Аппаратно-ускоренная плавная анимация перелива жидкого света */
+@keyframes vipLiquidShimmer {
+    0% {
+        background-position: 200% 50%;
+    }
+    100% {
+        background-position: -200% 50%;
+    }
 }
 
 @keyframes vipHaloSpin {
@@ -11918,8 +11923,12 @@ input:checked + .toggle-slider:before {
 }
 
 @keyframes vipPulseGlow {
-    0%, 100% { box-shadow: 0 0 15px rgba(255, 215, 0, 0.4), inset 0 0 10px rgba(255, 215, 0, 0.2); }
-    50% { box-shadow: 0 0 30px rgba(255, 215, 0, 0.8), inset 0 0 20px rgba(255, 215, 0, 0.4); }
+    0%, 100% {
+        box-shadow: 0 0 16px rgba(212, 175, 55, 0.4), inset 0 0 8px rgba(212, 175, 55, 0.2);
+    }
+    50% {
+        box-shadow: 0 0 32px rgba(212, 175, 55, 0.8), inset 0 0 16px rgba(212, 175, 55, 0.4);
+    }
 }
 
 @keyframes vipFrostPulse {
@@ -11932,45 +11941,87 @@ input:checked + .toggle-slider:before {
     50% { box-shadow: 0 0 38px rgba(244, 63, 94, 0.9), inset 0 0 22px rgba(251, 146, 60, 0.6); }
 }
 
-/* --- Мерцающие никнеймы --- */
-.shimmer-gold {
-    background: linear-gradient(90deg, #ffd700 0%, #fff7cc 35%, #ff8c00 70%, #ffd700 100%) !important;
+/* --- Оптимизированные мерцающие буквы в никнейме (GPU Liquid Wave) --- */
+.shimmer-gold,
+.shimmer-diamond,
+.shimmer-celestial,
+.shimmer-sovereign,
+.shimmer-emerald,
+.shimmer-ice,
+.shimmer-neon,
+.shimmer-sunset {
+    display: inline-block !important;
+    background-size: 250% 100% !important;
     -webkit-background-clip: text !important;
+    background-clip: text !important;
     -webkit-text-fill-color: transparent !important;
-    background-size: 200% auto !important;
-    animation: textShimmer 3s linear infinite !important;
+    animation: vipLiquidShimmer 4s linear infinite !important;
+    will-change: background-position !important;
+    transform: translateZ(0) !important;
+    backface-visibility: hidden !important;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
     font-weight: 800 !important;
-    text-shadow: 0 0 12px rgba(255, 215, 0, 0.35);
 }
 
-.shimmer-ice {
-    background: linear-gradient(90deg, #38bdf8 0%, #e0f2fe 35%, #818cf8 70%, #38bdf8 100%) !important;
+/* 1. Золотой Перламутр */
+.shimmer-gold {
+    background: linear-gradient(90deg, #d4af37 0%, #ffffff 25%, #ffdf73 50%, #ffffff 75%, #d4af37 100%) !important;
     -webkit-background-clip: text !important;
-    -webkit-text-fill-color: transparent !important;
-    background-size: 200% auto !important;
-    animation: textShimmer 3s linear infinite !important;
-    font-weight: 800 !important;
-    text-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+    background-clip: text !important;
+}
+
+/* 2. Бриллиантовый Блеск */
+.shimmer-diamond {
+    background: linear-gradient(90deg, #38bdf8 0%, #ffffff 25%, #bae6fd 50%, #ffffff 75%, #38bdf8 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+}
+
+/* 3. Небесный Астрал */
+.shimmer-celestial {
+    background: linear-gradient(90deg, #a855f7 0%, #ffffff 25%, #67e8f9 50%, #ffffff 75%, #a855f7 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+}
+
+/* 4. Розовое Золото / Суверен */
+.shimmer-sovereign {
+    background: linear-gradient(90deg, #fb7185 0%, #ffffff 25%, #fde047 50%, #ffffff 75%, #fb7185 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+}
+
+/* 5. Изумрудный Люкс */
+.shimmer-emerald {
+    background: linear-gradient(90deg, #10b981 0%, #ffffff 25%, #a7f3d0 50%, #ffffff 75%, #10b981 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+}
+
+/* Fallback-алиасы для обратной совместимости */
+.shimmer-ice {
+    background: linear-gradient(90deg, #38bdf8 0%, #e0f2fe 25%, #818cf8 50%, #e0f2fe 75%, #38bdf8 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
 }
 
 .shimmer-neon {
-    background: linear-gradient(90deg, #00f0ff 0%, #a7f3d0 35%, #10b981 70%, #00f0ff 100%) !important;
+    background: linear-gradient(90deg, #00f0ff 0%, #ffffff 25%, #10b981 50%, #ffffff 75%, #00f0ff 100%) !important;
     -webkit-background-clip: text !important;
-    -webkit-text-fill-color: transparent !important;
-    background-size: 200% auto !important;
-    animation: textShimmer 2.8s linear infinite !important;
-    font-weight: 800 !important;
-    text-shadow: 0 0 14px rgba(0, 240, 255, 0.4);
+    background-clip: text !important;
 }
 
 .shimmer-sunset {
-    background: linear-gradient(90deg, #ff007f 0%, #fed7aa 35%, #f43f5e 70%, #ff007f 100%) !important;
+    background: linear-gradient(90deg, #ff007f 0%, #ffffff 25%, #fbbf24 50%, #ffffff 75%, #ff007f 100%) !important;
     -webkit-background-clip: text !important;
-    -webkit-text-fill-color: transparent !important;
-    background-size: 200% auto !important;
-    animation: textShimmer 3s linear infinite !important;
-    font-weight: 800 !important;
-    text-shadow: 0 0 14px rgba(255, 0, 127, 0.4);
+    background-clip: text !important;
+}
+
+/* --- Карточки постов VIP-авторов в ленте --- */
+.post-card.vip-post-card {
+    border-left: 2.5px solid rgba(212, 175, 55, 0.7) !important;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4), inset 0 0 35px rgba(212, 175, 55, 0.02) !important;
+    position: relative;
 }
 
 /* --- VIP Бейджи и плашки --- */
@@ -12128,15 +12179,19 @@ input:checked + .toggle-slider:before {
     margin-bottom: 1.25rem;
 }
 
-/* --- VIP Модальное окно (500 ₽) --- */
+/* =========================================================
+   НОВЫЙ АДЕКВАТНЫЙ И ЭЛЕГАНТНЫЙ ДИЗАЙН VIP МОДАЛЬНОГО ОКНА
+   ========================================================= */
 .modal-vip-card {
-    max-width: 620px !important;
+    max-width: 580px !important;
     width: 95% !important;
-    background: linear-gradient(135deg, rgba(14, 18, 30, 0.97) 0%, rgba(8, 11, 20, 0.98) 100%) !important;
-    border: 1px solid rgba(255, 215, 0, 0.4) !important;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 45px rgba(255, 215, 0, 0.2) !important;
-    border-radius: 20px !important;
-    padding: 2rem !important;
+    background: rgba(13, 16, 23, 0.96) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    border: 1px solid rgba(226, 192, 118, 0.22) !important;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 40px rgba(212, 175, 55, 0.08) !important;
+    border-radius: 24px !important;
+    padding: 2.2rem !important;
     position: relative;
     overflow: hidden;
 }
@@ -12144,46 +12199,49 @@ input:checked + .toggle-slider:before {
 .modal-vip-card::before {
     content: '';
     position: absolute;
-    top: -80px;
-    right: -80px;
-    width: 220px;
-    height: 220px;
+    top: -100px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 320px;
+    height: 160px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 215, 0, 0.2) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(212, 175, 55, 0.16) 0%, transparent 70%);
     pointer-events: none;
 }
 
 .vip-modal-header {
     text-align: center;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.4rem;
+    position: relative;
+    z-index: 1;
 }
 
 .vip-modal-badge {
     display: inline-block;
     font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    color: #ffd700;
-    background: rgba(255, 215, 0, 0.12);
-    border: 1px solid rgba(255, 215, 0, 0.35);
-    padding: 3px 10px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: #d4af37;
+    background: rgba(212, 175, 55, 0.1);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    padding: 3px 12px;
     border-radius: 20px;
     margin-bottom: 0.6rem;
     text-transform: uppercase;
 }
 
 .vip-modal-title {
-    font-size: 1.6rem;
-    font-weight: 800;
+    font-size: 1.65rem;
+    font-weight: 700;
     letter-spacing: -0.01em;
-    background: linear-gradient(135deg, #ffffff 0%, #ffd700 50%, #ff8c00 100%);
+    background: linear-gradient(135deg, #ffffff 30%, #e2c076 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    margin: 0 0 0.5rem;
+    margin: 0 0 0.4rem;
 }
 
 .vip-modal-subtext {
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     color: #94a3b8;
     margin: 0;
     line-height: 1.45;
@@ -12191,14 +12249,20 @@ input:checked + .toggle-slider:before {
 
 .vip-pricing-hero {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 1.25rem;
-    margin-bottom: 1.5rem;
-    border-radius: 14px;
-    background: linear-gradient(135deg, rgba(255, 215, 0, 0.1) 0%, rgba(255, 140, 0, 0.05) 100%);
-    border: 1px solid rgba(255, 215, 0, 0.3);
+    justify-content: space-between;
+    padding: 1.1rem 1.4rem;
+    margin-bottom: 1.4rem;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 1rem;
+}
+
+.vip-pricing-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
 }
 
 .vip-price-tag {
@@ -12207,41 +12271,49 @@ input:checked + .toggle-slider:before {
     gap: 4px;
 }
 
-.vip-price-currency {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: #ffd700;
-}
-
 .vip-price-val {
-    font-size: 2.8rem;
-    font-weight: 900;
-    color: #fff;
+    font-size: 2rem;
+    font-weight: 800;
+    color: #ffffff;
     line-height: 1;
-    text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
 }
 
 .vip-price-period {
-    font-size: 0.95rem;
-    color: #94a3b8;
-    margin-left: 6px;
+    font-size: 0.88rem;
+    color: #8892b0;
+    margin-left: 4px;
+}
+
+.vip-pricing-desc {
+    font-size: 0.74rem;
+    color: #64748b;
 }
 
 .vip-status-current-badge {
-    margin-top: 0.6rem;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.15);
-    padding: 3px 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #2ecc71;
+    background: rgba(46, 204, 113, 0.1);
+    padding: 4px 12px;
     border-radius: 20px;
-    border: 1px solid rgba(16, 185, 129, 0.3);
+    border: 1px solid rgba(46, 204, 113, 0.25);
+}
+
+.vip-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2ecc71;
+    box-shadow: 0 0 8px #2ecc71;
 }
 
 .vip-perks-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 0.85rem;
+    gap: 0.75rem;
     margin-bottom: 1.5rem;
 }
 
@@ -12255,32 +12327,43 @@ input:checked + .toggle-slider:before {
     display: flex;
     gap: 10px;
     padding: 10px 12px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     transition: all 0.2s ease;
+    align-items: center;
 }
 
 .vip-perk-card:hover {
-    background: rgba(255, 215, 0, 0.06);
-    border-color: rgba(255, 215, 0, 0.25);
+    background: rgba(212, 175, 55, 0.05);
+    border-color: rgba(212, 175, 55, 0.25);
     transform: translateY(-2px);
 }
 
-.vip-perk-icon {
-    font-size: 1.5rem;
+.vip-perk-icon-wrap {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(212, 175, 55, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
 }
 
+.vip-perk-icon {
+    font-size: 1.25rem;
+}
+
 .vip-perk-info h4 {
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     font-weight: 700;
-    color: #f8fafc;
+    color: #f1f5f9;
     margin: 0 0 2px;
 }
 
 .vip-perk-info p {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     color: #94a3b8;
     margin: 0;
     line-height: 1.35;
@@ -12290,21 +12373,26 @@ input:checked + .toggle-slider:before {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.8rem;
+}
+
+.vip-btn-row {
+    display: flex;
+    gap: 0.75rem;
+    width: 100%;
 }
 
 .btn-vip-cta {
-    width: 100%;
-    padding: 12px 24px;
-    border-radius: 12px;
-    font-size: 1.05rem;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+    flex: 1;
+    padding: 12px 20px;
+    border-radius: 14px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #d4af37 0%, #aa7c11 100%);
     color: #0b0f19;
     border: none;
     cursor: pointer;
-    box-shadow: 0 8px 25px rgba(255, 215, 0, 0.4);
+    box-shadow: 0 4px 20px rgba(212, 175, 55, 0.25);
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     display: flex;
     align-items: center;
@@ -12314,58 +12402,188 @@ input:checked + .toggle-slider:before {
 
 .btn-vip-cta:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 35px rgba(255, 215, 0, 0.65);
+    box-shadow: 0 8px 30px rgba(212, 175, 55, 0.45);
     filter: brightness(1.08);
 }
 
+.btn-vip-info {
+    padding: 12px 18px;
+    border-radius: 14px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.btn-vip-info:hover {
+    background: rgba(212, 175, 55, 0.1);
+    border-color: rgba(212, 175, 55, 0.35);
+    color: #ffd700;
+    transform: translateY(-2px);
+}
+
 .vip-guarantee-note {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     color: #64748b;
+    margin: 0;
+    text-align: center;
+}
+
+/* =========================================================
+   МОДАЛЬНОЕ ОКНО: "О VIP-СТАТУСЕ" (ДЕТАЛЬНОЕ ОПИСАНИЕ)
+   ========================================================= */
+.modal-vip-details-card {
+    max-width: 640px !important;
+    width: 95% !important;
+    max-height: 85vh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: rgba(13, 16, 23, 0.98) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    border: 1px solid rgba(226, 192, 118, 0.25) !important;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 40px rgba(212, 175, 55, 0.08) !important;
+    border-radius: 24px !important;
+    padding: 2.2rem !important;
+    position: relative;
+    overflow: hidden;
+}
+
+.vip-details-header {
+    text-align: center;
+    margin-bottom: 1.25rem;
+    flex-shrink: 0;
+}
+
+.vip-details-title {
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: #f8fafc;
+    margin: 0 0 0.35rem;
+}
+
+.vip-details-scrollable {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 175, 55, 0.25) transparent;
+}
+
+.vip-details-scrollable::-webkit-scrollbar {
+    width: 6px;
+}
+
+.vip-details-scrollable::-webkit-scrollbar-thumb {
+    background: rgba(212, 175, 55, 0.3);
+    border-radius: 6px;
+}
+
+.vip-detail-section {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 16px;
+    padding: 1.1rem 1.25rem;
+}
+
+.vip-detail-section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0.75rem;
+}
+
+.vip-section-icon {
+    font-size: 1.25rem;
+}
+
+.vip-detail-section-header h4 {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #ffd700;
     margin: 0;
 }
 
-/* --- VIP Темы профиля (6 тем) --- */
-/* 1. Золотой Люкс */
+.vip-detail-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.vip-detail-item {
+    font-size: 0.82rem;
+    color: #94a3b8;
+    line-height: 1.5;
+    padding-left: 8px;
+    border-left: 2px solid rgba(212, 175, 55, 0.25);
+}
+
+.vip-detail-item strong {
+    color: #f1f5f9;
+}
+
+.vip-details-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    flex-shrink: 0;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* =========================================================
+   НОВЫЕ ОСОБЕННЫЕ VIP-ТЕМЫ ПРОФИЛЯ (НЕ ИТАКВЫ!)
+   ========================================================= */
+
+/* 1. Императорский Люкс (Royal Emperor Obsidian & Liquid Gold) */
+.profile-hero-card.vip-theme-emperor,
+.profile-view.vip-theme-emperor,
 .profile-hero-card.vip-theme-gold {
-    --profile-accent: #ffd700 !important;
-    background: linear-gradient(135deg, rgba(22, 17, 6, 0.96) 0%, rgba(38, 28, 8, 0.97) 100%) !important;
-    border: 1px solid rgba(255, 215, 0, 0.55) !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 35px rgba(255, 215, 0, 0.25) !important;
+    --profile-accent: #d4af37 !important;
+    background: linear-gradient(135deg, rgba(16, 17, 24, 0.97) 0%, rgba(26, 23, 15, 0.98) 100%) !important;
+    border: 1px solid rgba(212, 175, 55, 0.42) !important;
+    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.8), 0 0 35px rgba(212, 175, 55, 0.16) !important;
 }
 
-/* 2. Неоновая Матрица */
-.profile-hero-card.vip-theme-matrix {
-    --profile-accent: #00ff66 !important;
-    background: linear-gradient(135deg, rgba(3, 20, 10, 0.96) 0%, rgba(5, 32, 16, 0.97) 100%) !important;
-    border: 1px solid rgba(0, 255, 102, 0.55) !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 35px rgba(0, 255, 102, 0.25) !important;
-}
-
-/* 3. Синтвейв Закат */
-.profile-hero-card.vip-theme-synthwave {
-    --profile-accent: #ff007f !important;
-    background: linear-gradient(135deg, rgba(38, 10, 48, 0.96) 0%, rgba(20, 6, 36, 0.97) 100%) !important;
-    border: 1px solid rgba(255, 0, 127, 0.55) !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 35px rgba(255, 0, 127, 0.25) !important;
-}
-
-/* 4. Обсидиановая Бездна */
+/* 2. Небесный Астрал (Celestial Astral Indigo & Starlight) */
+.profile-hero-card.vip-theme-celestial,
+.profile-view.vip-theme-celestial,
 .profile-hero-card.vip-theme-obsidian {
-    --profile-accent: #a855f7 !important;
-    background: linear-gradient(135deg, rgba(8, 6, 16, 0.98) 0%, rgba(18, 12, 32, 0.98) 100%) !important;
-    border: 1px solid rgba(168, 85, 247, 0.55) !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8), 0 0 35px rgba(168, 85, 247, 0.25) !important;
+    --profile-accent: #8b5cf6 !important;
+    background: linear-gradient(135deg, rgba(13, 12, 34, 0.97) 0%, rgba(20, 16, 44, 0.98) 100%) !important;
+    border: 1px solid rgba(139, 92, 246, 0.45) !important;
+    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.8), 0 0 35px rgba(139, 92, 246, 0.18) !important;
 }
 
-/* 5. Алый Гнев */
-.profile-hero-card.vip-theme-crimson {
-    --profile-accent: #f43f5e !important;
-    background: linear-gradient(135deg, rgba(40, 8, 16, 0.96) 0%, rgba(22, 5, 12, 0.97) 100%) !important;
-    border: 1px solid rgba(244, 63, 94, 0.55) !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 35px rgba(244, 63, 94, 0.25) !important;
+/* 3. Суверен Киберпанк (Sovereign Cyber Titanium & Gold Circuit) */
+.profile-hero-card.vip-theme-sovereign,
+.profile-view.vip-theme-sovereign,
+.profile-hero-card.vip-theme-synthwave {
+    --profile-accent: #f59e0b !important;
+    background: linear-gradient(135deg, rgba(20, 23, 31, 0.97) 0%, rgba(27, 25, 20, 0.98) 100%) !important;
+    border: 1px solid rgba(245, 158, 11, 0.42) !important;
+    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.8), 0 0 35px rgba(245, 158, 11, 0.16) !important;
 }
 
-/* 6. Ледяная Буря Итаквы */
+/* 4. Бриллиантовый Призматик (Diamond Prismatic Quartz) */
+.profile-hero-card.vip-theme-diamond,
+.profile-view.vip-theme-diamond,
+.profile-hero-card.vip-theme-matrix {
+    --profile-accent: #38bdf8 !important;
+    background: linear-gradient(135deg, rgba(11, 19, 32, 0.97) 0%, rgba(16, 26, 46, 0.98) 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.45) !important;
+    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.8), 0 0 35px rgba(56, 189, 248, 0.18) !important;
+}
+
+/* Эксклюзивная тема Итаквы (Identity V) хранится отдельно */
 .profile-hero-card.vip-theme-blizzard {
     --profile-accent: #38bdf8 !important;
     background: linear-gradient(135deg, rgba(8, 22, 42, 0.96) 0%, rgba(5, 15, 30, 0.97) 100%) !important;
@@ -12373,7 +12591,66 @@ input:checked + .toggle-slider:before {
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 40px rgba(56, 189, 248, 0.3) !important;
 }
 
-/* --- VIP Анимированные рамки аватара --- */
+/* =========================================================
+   НОВЫЕ ОСОБЕННЫЕ VIP-РАМКИ АВАТАРА
+   ========================================================= */
+
+/* 1. Королевская Корона */
+.avatar-frame-vip-royal-crown {
+    border-radius: 50% !important;
+    border: 2.5px solid #d4af37 !important;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.5), inset 0 0 10px rgba(212, 175, 55, 0.25) !important;
+    position: relative;
+}
+
+.avatar-frame-vip-royal-crown::before {
+    content: '👑';
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.15rem;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
+    z-index: 5;
+    pointer-events: none;
+}
+
+/* 2. Двойная Золотая Орбита */
+.avatar-frame-vip-sovereign-ring {
+    border-radius: 50% !important;
+    border: 2px solid rgba(245, 158, 11, 0.8) !important;
+    box-shadow: 0 0 18px rgba(245, 158, 11, 0.45) !important;
+    position: relative;
+}
+
+.avatar-frame-vip-sovereign-ring::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(255, 215, 0, 0.6);
+    animation: vipHaloSpin 10s linear infinite;
+    pointer-events: none;
+}
+
+/* 3. Алмазный Граненый Обод */
+.avatar-frame-vip-diamond-edge {
+    border-radius: 22px !important;
+    border: 2.5px solid #38bdf8 !important;
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.55), inset 0 0 12px rgba(56, 189, 248, 0.3) !important;
+    position: relative;
+}
+
+/* 4. Золотая Аура Превосходства */
+.avatar-frame-vip-hyper-aura {
+    border-radius: 50% !important;
+    border: 2px solid rgba(212, 175, 55, 0.6) !important;
+    box-shadow: 0 0 25px rgba(212, 175, 55, 0.6), 0 0 45px rgba(245, 158, 11, 0.3) !important;
+    animation: vipPulseGlow 3s ease-in-out infinite !important;
+    position: relative;
+}
+
+/* --- VIP Анимированные рамки аватара (прежние) --- */
 /* Золотой Нимб */
 .avatar-frame-vip-gold-halo {
     border-radius: 50% !important;

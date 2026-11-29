@@ -746,7 +746,7 @@ func seed(db *sql.DB) error {
 		`)
 	}
 
-	// У ИТАВКЫ СРАЗУ СДЕЛАЙ ВИП СТАТУС
+	// У ИТАВКЫ СРАЗУ СДЕЛАЙ ВИП СТАТУС (с ее эксклюзивным Identity V оформлением)
 	_, _ = db.Exec(`
 		UPDATE users SET
 			is_vip = TRUE,
@@ -758,6 +758,19 @@ func seed(db *sql.DB) error {
 			profile_bg_effect = 'arctic-blizzard',
 			vip_until = NOW() + INTERVAL '3650 days'
 		WHERE LOWER(username) IN ('itakwa', 'ithaqua', 'итаква');
+	`)
+
+	// У ОЛЕГА (основной тестовый аккаунт) ТОЖЕ АКТИВНЫЙ ВИП СТАТУС С НОВЫМ КОРОЛЕВСКИМ ДИЗАЙНОМ
+	_, _ = db.Exec(`
+		UPDATE users SET
+			is_vip = TRUE,
+			vip_theme = CASE WHEN vip_theme = '' OR vip_theme = 'vip-gold' THEN 'vip-theme-emperor' ELSE vip_theme END,
+			vip_badge = CASE WHEN vip_badge = '' OR vip_badge = 'crown' THEN 'royal_crown' ELSE vip_badge END,
+			vip_nickname_gradient = CASE WHEN vip_nickname_gradient = '' THEN 'shimmer-gold' ELSE vip_nickname_gradient END,
+			vip_custom_title = CASE WHEN vip_custom_title = '' THEN '👑 VIP Patron • Олег' ELSE vip_custom_title END,
+			avatar_frame = CASE WHEN avatar_frame = '' OR avatar_frame = 'default' THEN 'vip-royal-crown' ELSE avatar_frame END,
+			vip_until = NOW() + INTERVAL '3650 days'
+		WHERE LOWER(username) IN ('oleg', 'admin');
 	`)
 
 	if count > 0 {
