@@ -41,6 +41,8 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("GET /api/users/{id}/profile", h.GetUserProfile)
 	mux.HandleFunc("GET /api/users/{id}/gifts", h.GetUserGifts)
 	mux.HandleFunc("PUT /api/users/profile", h.UpdateProfile)
+	mux.HandleFunc("POST /api/users/vip/purchase", h.PurchaseVIP)
+	mux.HandleFunc("POST /api/vip/buy", h.PurchaseVIP)
 	mux.HandleFunc("POST /api/users/follow", h.ToggleFollow)
 	mux.HandleFunc("GET /api/users/{id}/music", h.GetUserMusic)
 	mux.HandleFunc("POST /api/users/music", h.AddUserMusic)

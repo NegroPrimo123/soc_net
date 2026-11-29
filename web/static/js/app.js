@@ -1956,13 +1956,23 @@ function renderCommentItemHtml(c, postOwnerId) {
     const userHandle = (c.user && c.user.username) ? c.user.username : '';
     const userId = (c.user && c.user.id) ? c.user.id : 0;
 
+    let commentVipBadgeHtml = '';
+    let commentShimmerClass = '';
+    if (c.user && c.user.is_vip) {
+        const bIcon = (typeof getVipBadgeIcon === 'function') ? getVipBadgeIcon(c.user.vip_badge) : '👑';
+        commentVipBadgeHtml = `<span class="vip-badge-pill-mini" title="VIP Пользователь">${bIcon} VIP</span>`;
+        if (c.user.vip_nickname_gradient && c.user.vip_nickname_gradient !== 'none') {
+            commentShimmerClass = c.user.vip_nickname_gradient;
+        }
+    }
+
     return `
         <div class="comment-item" id="comment-item-${c.id}">
             <img src="${escapeHtml(userAvatar)}" alt="avatar" class="comment-avatar cursor-pointer" onclick="openUserProfile(${userId})" title="Открыть профиль ${escapeHtml(userName)}">
             <div class="comment-bubble">
                 <div class="comment-author-line">
                     <div class="comment-author-meta" id="comment-meta-${c.id}">
-                        <span class="comment-author cursor-pointer" onclick="openUserProfile(${userId})" title="Открыть профиль ${escapeHtml(userName)}">${escapeHtml(userName)}</span>
+                        <span class="comment-author cursor-pointer ${commentShimmerClass}" onclick="openUserProfile(${userId})" title="Открыть профиль ${escapeHtml(userName)}">${escapeHtml(userName)}</span>${commentVipBadgeHtml}
                         <span class="comment-time">${formatTime(c.created_at)}</span>
                         ${editedHtml}
                     </div>
@@ -2239,13 +2249,23 @@ function createPostElement(post) {
         `;
     }
 
+    let postVipBadgeHtml = '';
+    let postAuthorShimmerClass = '';
+    if (post.user && post.user.is_vip) {
+        const bIcon = (typeof getVipBadgeIcon === 'function') ? getVipBadgeIcon(post.user.vip_badge) : '👑';
+        postVipBadgeHtml = `<span class="vip-badge-pill-mini" title="VIP Пользователь">${bIcon} VIP</span>`;
+        if (post.user.vip_nickname_gradient && post.user.vip_nickname_gradient !== 'none') {
+            postAuthorShimmerClass = post.user.vip_nickname_gradient;
+        }
+    }
+
     article.innerHTML = `
         <div class="post-header">
             <div class="author-block">
                 <img src="${escapeHtml(authorAvatarUrl)}" alt="avatar" class="author-avatar cursor-pointer" onclick="${authorClickAction}">
                 <div class="author-meta">
                     <div class="author-name-row">
-                        <span class="author-name cursor-pointer" onclick="${authorClickAction}">${escapeHtml(authorDisplayName)}</span>
+                        <span class="author-name cursor-pointer ${postAuthorShimmerClass}" onclick="${authorClickAction}">${escapeHtml(authorDisplayName)}</span>${postVipBadgeHtml}
                         ${authorHandle ? `<span class="author-handle cursor-pointer" onclick="${authorClickAction}">${escapeHtml(authorHandle)}</span>` : ''}
                         ${channelBadgeHtml}
                     </div>
@@ -2863,8 +2883,50 @@ function renderUserProfile(data) {
     document.getElementById('heroBio').textContent = user.bio || 'Информация о пользователе пока не заполнена.';
     document.getElementById('heroAvatar').src = user.avatar_url;
 
-    // Применение персональной неоновой ауры профиля
+    // VIP Статус профиля и эксклюзивное оформление
+    const isVip = !!user.is_vip;
+    const heroVipBadge = document.getElementById('heroVipBadge');
+    const heroVipTitle = document.getElementById('heroVipTitle') || document.getElementById('heroVipCustomTitle');
+    const heroDisplayNameEl = document.getElementById('heroDisplayName');
     const heroCard = document.getElementById('profileHeroCard');
+    const profileView = document.getElementById('profileView');
+
+    const vipThemes = ['vip-theme-gold', 'vip-theme-matrix', 'vip-theme-synthwave', 'vip-theme-obsidian', 'vip-theme-crimson', 'vip-theme-blizzard'];
+    vipThemes.forEach(t => {
+        if (heroCard) heroCard.classList.remove(t);
+        if (profileView) profileView.classList.remove(t);
+    });
+
+    const shimmerGradients = ['shimmer-gold', 'shimmer-ice', 'shimmer-neon', 'shimmer-sunset'];
+    shimmerGradients.forEach(s => {
+        if (heroDisplayNameEl) heroDisplayNameEl.classList.remove(s);
+    });
+
+    if (isVip) {
+        if (heroVipBadge) {
+            heroVipBadge.style.display = 'inline-flex';
+            const bIcon = (typeof getVipBadgeIcon === 'function') ? getVipBadgeIcon(user.vip_badge) : '👑';
+            heroVipBadge.innerHTML = `${bIcon} VIP`;
+        }
+        if (user.vip_custom_title && heroVipTitle) {
+            heroVipTitle.textContent = user.vip_custom_title;
+            heroVipTitle.style.display = 'block';
+        } else if (heroVipTitle) {
+            heroVipTitle.style.display = 'none';
+        }
+        if (user.vip_theme && user.vip_theme !== 'none') {
+            if (heroCard) heroCard.classList.add(user.vip_theme);
+            if (profileView) profileView.classList.add(user.vip_theme);
+        }
+        if (user.vip_nickname_gradient && user.vip_nickname_gradient !== 'none') {
+            if (heroDisplayNameEl) heroDisplayNameEl.classList.add(user.vip_nickname_gradient);
+        }
+    } else {
+        if (heroVipBadge) heroVipBadge.style.display = 'none';
+        if (heroVipTitle) heroVipTitle.style.display = 'none';
+    }
+
+    // Применение персональной неоновой ауры профиля
     const userAccent = user.accent_color || '#00f0ff';
     if (heroCard) {
         heroCard.style.setProperty('--profile-accent', userAccent);
@@ -3286,30 +3348,39 @@ function renderProfileGifts(gifts) {
 
     const isOwn = (currentProfileUserData && currentProfileUserData.id === window.CURRENT_USER_ID);
     const heroBtn = document.getElementById('btnHeroSendGift');
-    if (heroBtn) {
-        heroBtn.innerHTML = `<span>${isOwn ? '🎁 Каталог артефактов' : '🎁 Подарить подарок'}</span>`;
-        heroBtn.onclick = () => {
-            if (isOwn) {
-                navigateTo('showcase');
-            } else {
-                openCurrentProfileGiftModal();
-            }
-        };
-    }
 
     if (!gifts || gifts.length === 0) {
+        if (heroBtn) heroBtn.style.display = 'none';
         grid.innerHTML = `
             <div class="gifts-empty-showcase">
                 <div class="gifts-empty-icon-wrap">🎁</div>
                 <div class="gifts-empty-title">Коллекция подарков пуста</div>
                 <div class="gifts-empty-subtitle">
                     ${isOwn 
-                        ? 'У вас пока нет полученных подарков. Активно общайтесь и делитесь контентом, чтобы друзья радовали вас артефактами!' 
+                        ? 'У вас пока нет полученных подарков. Активно общайтесь и делитесь записями в Найт-Сити, чтобы друзья радовали вас артефактами!' 
                         : 'Пользователь еще не получил подарков. Станьте первым, кто подарит цифровой артефакт!'}
+                </div>
+                <div style="margin-top: 1.25rem;">
+                    <button type="button" class="btn btn-primary" onclick="${isOwn ? 'openSendGiftModal(null, \'\', \'\')' : 'openCurrentProfileGiftModal()'}">
+                        <span>${isOwn ? '🎁 Подарить другу' : '🎁 Отправить первый подарок'}</span>
+                        <span class="btn-arrow">✨</span>
+                    </button>
                 </div>
             </div>
         `;
         return;
+    }
+
+    if (heroBtn) {
+        heroBtn.style.display = 'inline-flex';
+        heroBtn.innerHTML = `<span>${isOwn ? '🎁 Подарить другу' : '🎁 Отправить подарок'}</span>`;
+        heroBtn.onclick = () => {
+            if (isOwn) {
+                openSendGiftModal(null, '', '');
+            } else {
+                openCurrentProfileGiftModal();
+            }
+        };
     }
 
     gifts.forEach(gift => {
@@ -3857,6 +3928,39 @@ async function openEditProfileModal() {
     if (musicArtistInput) musicArtistInput.value = u.music_artist || '';
     updateModalMusicPreviewState();
 
+    // VIP Клуб кастомизация
+    const isUserVip = !!u.is_vip;
+    const lockedBox = document.getElementById('vipLockedPromoBox');
+    const unlockedBox = document.getElementById('vipUnlockedControlsBox');
+    if (lockedBox && unlockedBox) {
+        lockedBox.style.display = isUserVip ? 'none' : 'block';
+        unlockedBox.style.display = isUserVip ? 'block' : 'none';
+    }
+    const datesEl = document.getElementById('vipActiveDatesText');
+    if (datesEl) {
+        if (u.vip_until) {
+            datesEl.textContent = `Статус активен до ${formatFullDate(u.vip_until)}`;
+        } else {
+            datesEl.textContent = 'Элитный безлимитный VIP доступ активен';
+        }
+    }
+    const editVipTheme = document.getElementById('editVipTheme');
+    if (editVipTheme) editVipTheme.value = u.vip_theme || 'none';
+    const editVipFrame = document.getElementById('editVipAvatarFrame');
+    if (editVipFrame) {
+        if (u.avatar_frame && u.avatar_frame.startsWith('vip-')) {
+            editVipFrame.value = u.avatar_frame;
+        } else {
+            editVipFrame.value = '';
+        }
+    }
+    const editVipShimmer = document.getElementById('editVipNicknameGradient');
+    if (editVipShimmer) editVipShimmer.value = u.vip_nickname_gradient || 'none';
+    const editVipBadge = document.getElementById('editVipBadge');
+    if (editVipBadge) editVipBadge.value = u.vip_badge || 'crown';
+    const editVipCustomTitle = document.getElementById('editVipCustomTitle');
+    if (editVipCustomTitle) editVipCustomTitle.value = u.vip_custom_title || '';
+
     switchCustomTab('profile');
     updateModalLivePreview();
 
@@ -3869,8 +3973,16 @@ function closeEditProfileModal() {
     if (modal) modal.style.display = 'none';
 }
 
+function onVipAvatarFrameChange(val) {
+    if (val) {
+        const frameInput = document.getElementById('editAvatarFrame');
+        if (frameInput) frameInput.value = val;
+    }
+    updateModalLivePreview();
+}
+
 function switchCustomTab(tabKey) {
-    const tabs = ['profile', 'status', 'avatar', 'theme', 'skills', 'social', 'trophy', 'music'];
+    const tabs = ['profile', 'status', 'avatar', 'theme', 'skills', 'social', 'trophy', 'music', 'vip'];
     tabs.forEach(t => {
         const btn = document.getElementById(`tabCustom${capitalize(t)}`);
         const pane = document.getElementById(`customPane${capitalize(t)}`);
@@ -4339,6 +4451,21 @@ function updateModalLivePreview() {
             prevSkills.style.display = 'none';
         }
     }
+
+    // VIP Живое превью в студии
+    const previewNameEl = document.getElementById('previewDisplayName');
+    const vipThemes = ['vip-theme-gold', 'vip-theme-matrix', 'vip-theme-synthwave', 'vip-theme-obsidian', 'vip-theme-crimson', 'vip-theme-blizzard'];
+    const shimmerGradients = ['shimmer-gold', 'shimmer-ice', 'shimmer-neon', 'shimmer-sunset'];
+    if (previewBox) {
+        vipThemes.forEach(t => previewBox.classList.remove(t));
+        const selVipTheme = document.getElementById('editVipTheme')?.value;
+        if (selVipTheme && selVipTheme !== 'none') previewBox.classList.add(selVipTheme);
+    }
+    if (previewNameEl) {
+        shimmerGradients.forEach(s => previewNameEl.classList.remove(s));
+        const selShimmer = document.getElementById('editVipNicknameGradient')?.value;
+        if (selShimmer && selShimmer !== 'none') previewNameEl.classList.add(selShimmer);
+    }
 }
 
 async function handleProfileUpdate(e) {
@@ -4364,6 +4491,16 @@ async function handleProfileUpdate(e) {
     const accentColor = (document.getElementById('editAccentColor')?.value || '#00f0ff').trim();
     const avatarFrame = (document.getElementById('editAvatarFrame')?.value || 'default').trim();
     const profileBgEffect = (document.getElementById('editProfileBgEffect')?.value || 'none').trim();
+
+    const vipTheme = (document.getElementById('editVipTheme')?.value || 'none').trim();
+    const vipBadge = (document.getElementById('editVipBadge')?.value || 'crown').trim();
+    const vipNicknameGradient = (document.getElementById('editVipNicknameGradient')?.value || 'none').trim();
+    const vipCustomTitle = (document.getElementById('editVipCustomTitle')?.value || '').trim();
+    const vipAvatarFrame = (document.getElementById('editVipAvatarFrame')?.value || '').trim();
+    let finalAvatarFrame = avatarFrame;
+    if (vipAvatarFrame && vipAvatarFrame.startsWith('vip-')) {
+        finalAvatarFrame = vipAvatarFrame;
+    }
 
     const skillsTags = (currentSelectedSkills || []).join(',');
     const socialLinksObj = {
@@ -4398,8 +4535,12 @@ async function handleProfileUpdate(e) {
                 status_emoji: statusEmoji,
                 status_text: statusText,
                 accent_color: accentColor,
-                avatar_frame: avatarFrame,
+                avatar_frame: finalAvatarFrame,
                 profile_bg_effect: profileBgEffect,
+                vip_theme: vipTheme,
+                vip_badge: vipBadge,
+                vip_nickname_gradient: vipNicknameGradient,
+                vip_custom_title: vipCustomTitle,
                 skills_tags: skillsTags,
                 social_links: JSON.stringify(socialLinksObj),
                 pinned_gift_id: pinnedGiftId,
@@ -13987,6 +14128,111 @@ async function deleteCurrentCollection() {
         returnToCollections();
     } catch (err) {
         showToast(err.message, 'error');
+    }
+}
+
+// ==========================================
+// VIP КЛУБ: УПРАВЛЕНИЕ И ПОКУПКА СТАТУСА (500 ₽)
+// ==========================================
+function getVipBadgeIcon(badge) {
+    switch (badge) {
+        case 'frost_crown': return '❄️';
+        case 'diamond': return '💎';
+        case 'star': return '⭐';
+        case 'fire': return '🔥';
+        case 'frost': return '❄️';
+        default: return '👑';
+    }
+}
+
+async function openVipModal() {
+    const modal = document.getElementById('vipModal');
+    if (!modal) return;
+
+    const badge = document.getElementById('vipCurrentStatusBadge');
+    const until = document.getElementById('vipActiveUntilDate');
+    const btn = document.getElementById('btnBuyVipModal');
+
+    let isVip = false;
+    let vipUntil = null;
+
+    if (window.CURRENT_USER_ID) {
+        try {
+            const res = await fetch(`/api/users/${window.CURRENT_USER_ID}/profile`);
+            if (res.ok) {
+                const data = await res.json();
+                if (data.user) {
+                    isVip = !!data.user.is_vip;
+                    vipUntil = data.user.vip_until;
+                    if (window.CURRENT_USER) {
+                        window.CURRENT_USER.is_vip = isVip;
+                        window.CURRENT_USER.vip_until = vipUntil;
+                    }
+                }
+            }
+        } catch (_) {}
+    }
+
+    if (isVip && badge && until) {
+        badge.style.display = 'inline-flex';
+        until.textContent = vipUntil ? formatFullDate(vipUntil) : 'Бессрочно';
+        if (btn) btn.innerHTML = '<span>👑 Продлить VIP на 30 дней (500 ₽)</span><span class="btn-arrow">✨</span>';
+    } else {
+        if (badge) badge.style.display = 'none';
+        if (btn) btn.innerHTML = '<span>👑 Оформить VIP за 500 ₽</span><span class="btn-arrow">✨</span>';
+    }
+
+    modal.style.display = 'flex';
+}
+
+function closeVipModal() {
+    const modal = document.getElementById('vipModal');
+    if (modal) modal.style.display = 'none';
+}
+
+async function purchaseVipStatus(days = 30) {
+    if (!window.IS_AUTHENTICATED || !window.CURRENT_USER_ID) {
+        showToast('Пожалуйста, войдите в аккаунт для оформления VIP', 'info');
+        openAuthModal('login');
+        return;
+    }
+
+    const btn = document.getElementById('btnBuyVipModal');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Оформление VIP...</span>';
+    }
+
+    try {
+        const res = await fetch('/api/users/vip/purchase', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ days: days, amount: 500 })
+        });
+
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || 'Ошибка активации VIP статуса');
+        }
+
+        const data = await res.json();
+        showToast('👑 Поздравляем! VIP статус успешно активирован на 30 дней! ✨', 'success');
+
+        if (window.CURRENT_USER) {
+            window.CURRENT_USER.is_vip = true;
+            window.CURRENT_USER.vip_until = data.vip_until;
+        }
+
+        closeVipModal();
+
+        // Если сейчас открыт профиль текущего пользователя — перезагружаем его
+        if (currentProfileUserId === window.CURRENT_USER_ID) {
+            loadUserProfile(window.CURRENT_USER_ID);
+        }
+    } catch (e) {
+        showToast(e.message, 'error');
+    } finally {
+        if (btn) btn.disabled = false;
     }
 }
 

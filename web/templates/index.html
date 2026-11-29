@@ -724,6 +724,7 @@
             <button type="button" class="custom-tab-btn" id="tabCustomSkills" onclick="switchCustomTab('skills')">🛠️ Стек</button>
             <button type="button" class="custom-tab-btn" id="tabCustomSocial" onclick="switchCustomTab('social')">🌐 Сети</button>
                         <button type="button" class="custom-tab-btn" id="tabCustomMusic" onclick="switchCustomTab('music')">🎵 Музыка</button>
+            <button type="button" class="custom-tab-btn vip-studio-tab-btn" id="tabCustomVip" onclick="switchCustomTab('vip')"><span>👑 VIP Клуб</span></button>
         </div>
 
         <form id="editProfileForm" novalidate onsubmit="handleProfileUpdate(event)">
@@ -1059,6 +1060,80 @@
                 </div>
             </div>
 
+            <!-- ВКЛАДКА: Эксклюзивный VIP Клуб -->
+            <div id="customPaneVip" class="custom-pane" style="display: none;">
+                <!-- Состояние для обычных пользователей (Promo) -->
+                <div id="vipLockedPromoBox" class="vip-locked-promo-card" style="display: none;">
+                    <div class="vip-locked-icon">👑</div>
+                    <h3>Эксклюзивный VIP Клуб</h3>
+                    <p>VIP-статус открывает доступ к элитным темам профиля, мерцающим градиентам никнейма, анимированным рамкам и особому значку VIP в постах и комментариях.</p>
+                    <div class="vip-locked-price-chip">500 ₽ / 30 дней</div>
+                    <button type="button" class="btn btn-vip-cta" onclick="openVipModal()">
+                        <span>👑 Оформить VIP статус за 500 ₽</span>
+                    </button>
+                </div>
+
+                <!-- Панель управления для VIP-пользователей -->
+                <div id="vipUnlockedControlsBox">
+                    <div class="vip-active-banner">
+                        <div class="vip-active-badge">👑 VIP СТАТУС АКТИВЕН</div>
+                        <div class="vip-active-dates" id="vipActiveDatesText">Элитный доступ активен</div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 1rem;">
+                        <label class="form-label">Эксклюзивная VIP-тема оформления профиля:</label>
+                        <select id="editVipTheme" class="form-control" onchange="updateModalLivePreview()">
+                            <option value="none">Стандартная тема</option>
+                            <option value="vip-gold">👑 Золотой Люкс (Gold Luxury & Amber Glow)</option>
+                            <option value="vip-matrix">🟢 Неоновая Матрица (Cyber Matrix Stream)</option>
+                            <option value="vip-synthwave">🌆 Синтвейв Закат (80s Neon Retro Sunset)</option>
+                            <option value="vip-obsidian">🌌 Обсидиановая Бездна (Deep Void & Dark Matter)</option>
+                            <option value="vip-crimson">🩸 Алый Гнев (Crimson Fury & Blood Ember)</option>
+                            <option value="vip-blizzard">❄️ Ледяная Буря Итаквы (Ithaqua's Blizzard & Aurora)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Эксклюзивная VIP-рамка аватара:</label>
+                        <select id="editVipAvatarFrame" class="form-control" onchange="onVipAvatarFrameChange(this.value)">
+                            <option value="">Без специальной VIP-рамки</option>
+                            <option value="vip-gold-halo">👑 Золотой Нимб Превосходства</option>
+                            <option value="vip-neon-hex">⬡ Кибер-Гексагон 2077</option>
+                            <option value="vip-frost-crown">❄️ Ледяная Корона Итаквы</option>
+                            <option value="vip-ruby-flame">🔥 Рубиновое Пламя</option>
+                            <option value="vip-cosmic-ring">🪐 Космическое Кольцо Пустоты</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Мерцающий перламутровый градиент никнейма:</label>
+                        <select id="editVipNicknameGradient" class="form-control" onchange="updateModalLivePreview()">
+                            <option value="none">Стандартный цвет имени</option>
+                            <option value="shimmer-gold">✨ Золотой люксовый перелив</option>
+                            <option value="shimmer-ice">❄️ Кристально-ледяное сияние</option>
+                            <option value="shimmer-neon">⚡ Кибернетический неон</option>
+                            <option value="shimmer-sunset">🌅 Неоновый закатный пурпур</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Королевский VIP-значок рядом с именем:</label>
+                        <select id="editVipBadge" class="form-control" onchange="updateModalLivePreview()">
+                            <option value="crown">👑 Корона (Classic Gold Crown)</option>
+                            <option value="frost_crown">❄️ Ледяная Корона (Frost Crown)</option>
+                            <option value="diamond">💎 Бриллиант (Elite Diamond)</option>
+                            <option value="star">⭐ Золотая Звезда (Superstar)</option>
+                            <option value="fire">🔥 Огненный клинок (Flame)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="editVipCustomTitle">Персональный VIP-титул (под ником):</label>
+                        <input type="text" id="editVipCustomTitle" class="form-control" placeholder="Например: 👑 Ледяная Королева • VIP Patron" maxlength="80" oninput="updateModalLivePreview()">
+                    </div>
+                </div>
+            </div>
+
             <div class="modal-actions-row" style="margin-top: 1.5rem; border-top: 1px solid var(--border-subtle); padding-top: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
                 <button type="button" class="btn btn-outline btn-sm" onclick="closeEditProfileModal(); handleLogout();" style="border-color: rgba(244, 63, 94, 0.45); color: #f43f5e;" title="Выйти из аккаунта">
                     <img src="/static/icons/logout.png" class="btn-icon-img" alt="Выйти"><span>Выйти из аккаунта</span>
@@ -1072,6 +1147,84 @@
                 </div>
             </div>
         </form>
+    </div>
+</div>
+
+<!-- ==========================================
+     МОДАЛЬНОЕ ОКНО: VIP КЛУБ (500 РУБЛЕЙ)
+========================================== -->
+<div id="vipModal" class="modal-overlay" style="display: none;" onclick="if(event.target===this)closeVipModal()">
+    <div class="modal-card modal-vip-card">
+        <button class="modal-close-btn" onclick="closeVipModal()" title="Закрыть">✕</button>
+        <div class="vip-modal-header">
+            <div class="vip-modal-badge">EXCLUSIVE PRIVILEGES</div>
+            <h3 class="vip-modal-title">👑 VIP КЛУБ GOSOCIAL</h3>
+            <p class="vip-modal-subtext">Выделитесь из толпы! Получите неограниченный доступ к эксклюзивной кастомизации профиля</p>
+        </div>
+
+        <div class="vip-pricing-hero">
+            <div class="vip-price-tag">
+                <span class="vip-price-currency">₽</span>
+                <span class="vip-price-val">500</span>
+                <span class="vip-price-period">/ 30 дней</span>
+            </div>
+            <div class="vip-status-current-badge" id="vipCurrentStatusBadge" style="display: none;">
+                ✓ Статус активен до <span id="vipActiveUntilDate">...</span>
+            </div>
+        </div>
+
+        <div class="vip-perks-grid">
+            <div class="vip-perk-card">
+                <div class="vip-perk-icon">🎨</div>
+                <div class="vip-perk-info">
+                    <h4>6 элитных тем профиля</h4>
+                    <p>Золотой Люкс, Матрица, Синтвейв, Обсидиановая Бездна, Алый Гнев и Ледяная Буря Итаквы</p>
+                </div>
+            </div>
+            <div class="vip-perk-card">
+                <div class="vip-perk-icon">✨</div>
+                <div class="vip-perk-info">
+                    <h4>Анимированные рамки</h4>
+                    <p>Золотой Нимб, Неоновый Гексагон, Ледяная Корона, Рубиновое Пламя и Космическое Кольцо</p>
+                </div>
+            </div>
+            <div class="vip-perk-card">
+                <div class="vip-perk-icon">🌈</div>
+                <div class="vip-perk-info">
+                    <h4>Мерцающие никнеймы</h4>
+                    <p>Золотой, ледяной, неоновый и закатный перламутровый перелив имени в профиле и ленте</p>
+                </div>
+            </div>
+            <div class="vip-perk-card">
+                <div class="vip-perk-icon">👑</div>
+                <div class="vip-perk-info">
+                    <h4>Золотой VIP-бейдж</h4>
+                    <p>Эксклюзивный королевский значок рядом с вашим именем в профиле, постах и комментариях</p>
+                </div>
+            </div>
+            <div class="vip-perk-card">
+                <div class="vip-perk-icon">🏷️</div>
+                <div class="vip-perk-info">
+                    <h4>Персональный VIP-титул</h4>
+                    <p>Укажите свой статус или звание, отображаемое под ником на вашей странице</p>
+                </div>
+            </div>
+            <div class="vip-perk-card">
+                <div class="vip-perk-icon">💎</div>
+                <div class="vip-perk-info">
+                    <h4>VIP Клуб в редакторе</h4>
+                    <p>Мгновенная настройка и переключение всех стилей в Кастомизации профиля</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="vip-actions-box">
+            <button type="button" class="btn btn-vip-cta" id="btnBuyVipModal" onclick="purchaseVipStatus(30)">
+                <span>👑 Оформить VIP за 500 ₽</span>
+                <span class="btn-arrow">✨</span>
+            </button>
+            <p class="vip-guarantee-note">🔒 Оплата демо-балансом • Продлевает статус на 30 дней</p>
+        </div>
     </div>
 </div>
 
@@ -1127,6 +1280,12 @@
             <button class="hud-nav-item" id="tabNavProfile" onclick="navigateTo('my-profile')">
                 <span class="hud-nav-icon"><img src="/static/icons/profile.png" class="hud-nav-img" alt="Профиль"></span>
                 <span class="hud-nav-label">Профиль</span>
+            </button>
+
+            <button class="hud-nav-item vip-nav-btn" id="tabNavVIP" onclick="openVipModal()" title="VIP Клуб и эксклюзивное оформление">
+                <span class="hud-nav-icon"><span style="font-size: 1.15rem;">👑</span></span>
+                <span class="hud-nav-label" style="background: linear-gradient(135deg, #ffd700, #ff8c00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 700;">VIP Клуб</span>
+                <span class="hud-nav-badge vip-hud-badge">500 ₽</span>
             </button>
 
         </nav>
@@ -1499,7 +1658,12 @@
                                     <img src="{{.User.AvatarURL}}" alt="avatar" class="author-avatar cursor-pointer" onclick="openUserProfile({{.User.ID}})">
                                     <div class="author-meta">
                                         <div class="author-name-row">
-                                            <span class="author-name cursor-pointer" onclick="openUserProfile({{.User.ID}})">{{.User.DisplayName}}</span>
+                                            <span class="author-name cursor-pointer {{if .User.IsVIP}}{{.User.VIPNicknameGradient}}{{end}}" onclick="openUserProfile({{.User.ID}})">{{.User.DisplayName}}</span>
+                                            {{if .User.IsVIP}}
+                                            <span class="vip-badge-pill-mini" title="VIP Пользователь">
+                                                {{if eq .User.VIPBadge "frost_crown"}}❄️{{else if eq .User.VIPBadge "diamond"}}💎{{else if eq .User.VIPBadge "star"}}⭐{{else if eq .User.VIPBadge "fire"}}🔥{{else}}👑{{end}} VIP
+                                            </span>
+                                            {{end}}
                                             <span class="author-handle cursor-pointer" onclick="openUserProfile({{.User.ID}})">@{{.User.Username}}</span>
                                         </div>
                                         <div class="meta-line">
@@ -1679,9 +1843,11 @@
                             <div class="hero-info-section">
                                 <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.2rem;">
                                     <h2 class="hero-display-name" id="heroDisplayName" style="margin: 0;">Имя Фамилия</h2>
+                                    <span class="hero-vip-badge" id="heroVipBadge" style="display: none;" onclick="openVipModal()" title="VIP Пользователь">👑 VIP</span>
                                     <span class="hero-rank-badge" id="heroRankBadge" style="display: none;">Ранг</span>
                                     <span class="hero-level-badge" id="heroLevelBadge" style="display: none;" onclick="openUserAchievements(currentProfileUserId)" title="Посмотреть достижения и прогресс пользователя">⚡ Ур. 1 · Новичок</span>
                                 </div>
+                                <div id="heroVipTitle" class="hero-vip-custom-title" style="display: none;"></div>
                                 <span class="hero-username" id="heroUsername">@username</span>
 
                                 <div id="heroStatusContainer" style="display: none; margin-top: 0.4rem;">

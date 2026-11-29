@@ -39,7 +39,13 @@ func (r *UserRepository) GetAll(currentUserID int) ([]models.User, error) {
 		(SELECT COUNT(*) FROM gifts WHERE receiver_id = u.id) as gifts_count,
 		EXISTS(SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = u.id) as is_following,
 		COALESCE(u.experience_points, 0) as experience_points,
-		COALESCE(u.account_level, 1) as account_level
+		COALESCE(u.account_level, 1) as account_level,
+		COALESCE(u.is_vip, FALSE) as is_vip,
+		u.vip_until,
+		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
+		COALESCE(u.vip_badge, 'crown') as vip_badge,
+		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
+		COALESCE(u.vip_custom_title, '') as vip_custom_title
 	FROM users u
 	ORDER BY u.id ASC
 	LIMIT 50
@@ -61,6 +67,7 @@ func (r *UserRepository) GetAll(currentUserID int) ([]models.User, error) {
 			&u.CreatedAt,
 			&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount, &u.IsFollowing,
 			&u.ExperiencePoints, &u.AccountLevel,
+			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
 		); err != nil {
 			return nil, fmt.Errorf("scan user: %w", err)
 		}
@@ -85,7 +92,13 @@ func (r *UserRepository) Search(currentUserID int, search string) ([]models.User
 		(SELECT COUNT(*) FROM gifts WHERE receiver_id = u.id) as gifts_count,
 		EXISTS(SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = u.id) as is_following,
 		COALESCE(u.experience_points, 0) as experience_points,
-		COALESCE(u.account_level, 1) as account_level
+		COALESCE(u.account_level, 1) as account_level,
+		COALESCE(u.is_vip, FALSE) as is_vip,
+		u.vip_until,
+		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
+		COALESCE(u.vip_badge, 'crown') as vip_badge,
+		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
+		COALESCE(u.vip_custom_title, '') as vip_custom_title
 	FROM users u
 	WHERE LOWER(u.username) LIKE LOWER($2) OR LOWER(u.display_name) LIKE LOWER($2)
 	ORDER BY u.id ASC
@@ -108,6 +121,7 @@ func (r *UserRepository) Search(currentUserID int, search string) ([]models.User
 			&u.CreatedAt,
 			&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount, &u.IsFollowing,
 			&u.ExperiencePoints, &u.AccountLevel,
+			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
 		); err != nil {
 			return nil, fmt.Errorf("scan user: %w", err)
 		}
@@ -132,7 +146,13 @@ func (r *UserRepository) GetByID(id int, currentUserID int) (*models.User, error
 		(SELECT COUNT(*) FROM gifts WHERE receiver_id = u.id) as gifts_count,
 		EXISTS(SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = u.id) as is_following,
 		COALESCE(u.experience_points, 0) as experience_points,
-		COALESCE(u.account_level, 1) as account_level
+		COALESCE(u.account_level, 1) as account_level,
+		COALESCE(u.is_vip, FALSE) as is_vip,
+		u.vip_until,
+		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
+		COALESCE(u.vip_badge, 'crown') as vip_badge,
+		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
+		COALESCE(u.vip_custom_title, '') as vip_custom_title
 	FROM users u
 	WHERE u.id = $2
 	`
@@ -145,6 +165,7 @@ func (r *UserRepository) GetByID(id int, currentUserID int) (*models.User, error
 		&u.CreatedAt,
 		&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount, &u.IsFollowing,
 		&u.ExperiencePoints, &u.AccountLevel,
+		&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -166,6 +187,15 @@ func (r *UserRepository) UpdateProfile(userID int, req models.UpdateProfileReque
 	if req.ProfileBgEffect == "" {
 		req.ProfileBgEffect = "none"
 	}
+	if req.VIPTheme == "" {
+		req.VIPTheme = "vip-gold"
+	}
+	if req.VIPBadge == "" {
+		req.VIPBadge = "crown"
+	}
+	if req.VIPNicknameGradient == "" {
+		req.VIPNicknameGradient = "shimmer-gold"
+	}
 
 	query := `
 	UPDATE users
@@ -173,8 +203,12 @@ func (r *UserRepository) UpdateProfile(userID int, req models.UpdateProfileReque
 	    status_text = $5, status_emoji = $6, custom_rank = $7,
 	    accent_color = $8, avatar_frame = $9, profile_bg_effect = $10,
 	    skills_tags = $11, social_links = $12, pinned_gift_id = $13,
-	    music_url = $14, music_title = $15, music_artist = $16
-	WHERE id = $17
+	    music_url = $14, music_title = $15, music_artist = $16,
+	    vip_theme = CASE WHEN is_vip THEN $17 ELSE vip_theme END,
+	    vip_badge = CASE WHEN is_vip THEN $18 ELSE vip_badge END,
+	    vip_nickname_gradient = CASE WHEN is_vip THEN $19 ELSE vip_nickname_gradient END,
+	    vip_custom_title = CASE WHEN is_vip THEN $20 ELSE vip_custom_title END
+	WHERE id = $21
 	`
 	_, err := r.db.Exec(query,
 		req.DisplayName, req.Bio, req.AvatarURL, req.BannerURL,
@@ -182,11 +216,54 @@ func (r *UserRepository) UpdateProfile(userID int, req models.UpdateProfileReque
 		req.AccentColor, req.AvatarFrame, req.ProfileBgEffect,
 		req.SkillsTags, req.SocialLinks, req.PinnedGiftID,
 		req.MusicURL, req.MusicTitle, req.MusicArtist,
+		req.VIPTheme, req.VIPBadge, req.VIPNicknameGradient, req.VIPCustomTitle,
 		userID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("update profile: %w", err)
 	}
+	return r.GetByID(userID, userID)
+}
+
+func (r *UserRepository) BuyVIP(userID int, amount float64, days int) (*models.User, error) {
+	if days <= 0 {
+		days = 30
+	}
+	if amount <= 0 {
+		amount = 500.00
+	}
+
+	tx, err := r.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	_, err = tx.Exec(`
+		INSERT INTO vip_purchases (user_id, amount, currency, duration_days)
+		VALUES ($1, $2, 'RUB', $3)
+	`, userID, amount, days)
+	if err != nil {
+		return nil, fmt.Errorf("record vip purchase: %w", err)
+	}
+
+	_, err = tx.Exec(`
+		UPDATE users
+		SET is_vip = TRUE,
+		    vip_until = CASE 
+		        WHEN vip_until IS NOT NULL AND vip_until > NOW() THEN vip_until + ($1 || ' days')::INTERVAL
+		        ELSE NOW() + ($1 || ' days')::INTERVAL
+		    END
+		WHERE id = $2
+	`, days, userID)
+	if err != nil {
+		return nil, fmt.Errorf("update user vip status: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+
 	return r.GetByID(userID, userID)
 }
 
@@ -205,7 +282,13 @@ func (r *UserRepository) GetFollowers(userID, currentUserID int) ([]models.User,
 		(SELECT COUNT(*) FROM gifts WHERE receiver_id = u.id) as gifts_count,
 		EXISTS(SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = u.id) as is_following,
 		COALESCE(u.experience_points, 0) as experience_points,
-		COALESCE(u.account_level, 1) as account_level
+		COALESCE(u.account_level, 1) as account_level,
+		COALESCE(u.is_vip, FALSE) as is_vip,
+		u.vip_until,
+		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
+		COALESCE(u.vip_badge, 'crown') as vip_badge,
+		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
+		COALESCE(u.vip_custom_title, '') as vip_custom_title
 	FROM follows f
 	JOIN users u ON u.id = f.follower_id
 	WHERE f.following_id = $2
@@ -228,6 +311,7 @@ func (r *UserRepository) GetFollowers(userID, currentUserID int) ([]models.User,
 			&u.CreatedAt,
 			&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount, &u.IsFollowing,
 			&u.ExperiencePoints, &u.AccountLevel,
+			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
 		); err != nil {
 			return nil, err
 		}
@@ -252,7 +336,13 @@ func (r *UserRepository) GetFollowing(userID, currentUserID int) ([]models.User,
 		(SELECT COUNT(*) FROM gifts WHERE receiver_id = u.id) as gifts_count,
 		EXISTS(SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = u.id) as is_following,
 		COALESCE(u.experience_points, 0) as experience_points,
-		COALESCE(u.account_level, 1) as account_level
+		COALESCE(u.account_level, 1) as account_level,
+		COALESCE(u.is_vip, FALSE) as is_vip,
+		u.vip_until,
+		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
+		COALESCE(u.vip_badge, 'crown') as vip_badge,
+		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
+		COALESCE(u.vip_custom_title, '') as vip_custom_title
 	FROM follows f
 	JOIN users u ON u.id = f.following_id
 	WHERE f.follower_id = $2
@@ -275,6 +365,7 @@ func (r *UserRepository) GetFollowing(userID, currentUserID int) ([]models.User,
 			&u.CreatedAt,
 			&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount, &u.IsFollowing,
 			&u.ExperiencePoints, &u.AccountLevel,
+			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
 		); err != nil {
 			return nil, err
 		}
@@ -415,7 +506,13 @@ func (r *UserRepository) GetUserBySession(token string) (*models.User, error) {
 		(SELECT COUNT(*) FROM follows WHERE follower_id = u.id) as following_count,
 		(SELECT COUNT(*) FROM gifts WHERE receiver_id = u.id) as gifts_count,
 		COALESCE(u.experience_points, 0) as experience_points,
-		COALESCE(u.account_level, 1) as account_level
+		COALESCE(u.account_level, 1) as account_level,
+		COALESCE(u.is_vip, FALSE) as is_vip,
+		u.vip_until,
+		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
+		COALESCE(u.vip_badge, 'crown') as vip_badge,
+		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
+		COALESCE(u.vip_custom_title, '') as vip_custom_title
 	FROM sessions s
 	JOIN users u ON u.id = s.user_id
 	WHERE s.token = $1 AND s.expires_at > NOW()
@@ -429,6 +526,7 @@ func (r *UserRepository) GetUserBySession(token string) (*models.User, error) {
 		&u.CreatedAt,
 		&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount,
 		&u.ExperiencePoints, &u.AccountLevel,
+		&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil

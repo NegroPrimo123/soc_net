@@ -427,3 +427,40 @@ func (h *Handler) ReorderUserMusic(w http.ResponseWriter, r *http.Request) {
 		"playlist": tracks,
 	})
 }
+
+func (h *Handler) PurchaseVIP(w http.ResponseWriter, r *http.Request) {
+	currentUser := h.getUserFromRequest(r)
+	if currentUser == nil {
+		respondJSON(w, http.StatusUnauthorized, map[string]string{"error": "Войдите в аккаунт для оформления VIP-статуса"})
+		return
+	}
+
+	var req models.VIPPurchaseRequest
+	_ = json.NewDecoder(r.Body).Decode(&req)
+	days := req.Days
+	if days <= 0 {
+		days = 30
+	}
+
+	updated, err := h.userRepo.BuyVIP(currentUser.ID, 500.00, days)
+	if err != nil {
+		respondJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	if h.hub != nil {
+		h.hub.Broadcast(events.EventNotification, map[string]interface{}{
+			"user_id":     currentUser.ID,
+			"action_type": "vip_activated",
+			"title":       "👑 VIP-статус успешно активирован за 500 ₽!",
+			"snippet":     "Вам открыт доступ ко всем эксклюзивным темам, анимированным рамкам и эффектам профиля.",
+		})
+	}
+
+	respondJSON(w, http.StatusOK, models.VIPPurchaseResponse{
+		Success: true,
+		Message: "Поздравляем! VIP-статус успешно активирован на 30 дней за 500 ₽! Вам открыты все эксклюзивные темы, рамки и эффекты профиля 👑",
+		User:    updated,
+	})
+}
+

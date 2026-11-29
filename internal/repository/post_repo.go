@@ -51,6 +51,7 @@ func (r *PostRepository) GetFeed(currentUserID int, feedType, searchQuery, tagQu
 		p.channel_id, p.poll_id,
 		COALESCE(p.signature, ''), COALESCE(p.author_pubkey, ''), COALESCE(p.is_verified, FALSE),
 		u.id, u.username, u.display_name, u.avatar_url, u.bio,
+		COALESCE(u.is_vip, FALSE), COALESCE(u.vip_theme, ''), COALESCE(u.vip_badge, ''), COALESCE(u.vip_nickname_gradient, ''), COALESCE(u.vip_custom_title, ''),
 		COALESCE(p.likes_count, 0) as likes_count,
 		COALESCE(p.comments_count, 0) as comments_count,
 		EXISTS(SELECT 1 FROM likes WHERE user_id = $1 AND post_id = p.id) as is_liked,
@@ -171,6 +172,7 @@ func (r *PostRepository) GetFeed(currentUserID int, feedType, searchQuery, tagQu
 			&p.ChannelID, &p.PollID,
 			&p.Signature, &p.AuthorPubKey, &p.IsVerified,
 			&p.User.ID, &p.User.Username, &p.User.DisplayName, &p.User.AvatarURL, &p.User.Bio,
+			&p.User.IsVIP, &p.User.VIPTheme, &p.User.VIPBadge, &p.User.VIPNicknameGradient, &p.User.VIPCustomTitle,
 			&p.LikesCount, &p.CommentsCount, &p.IsLiked, &p.HidePreview,
 			&chID, &chName, &chHandle, &chAvatar, &chSubs,
 		); err != nil {
@@ -231,6 +233,7 @@ func (r *PostRepository) GetPostsByUserID(authorID, currentUserID int) ([]models
 		p.channel_id, p.poll_id,
 		COALESCE(p.signature, ''), COALESCE(p.author_pubkey, ''), COALESCE(p.is_verified, FALSE),
 		u.id, u.username, u.display_name, u.avatar_url, u.bio,
+		COALESCE(u.is_vip, FALSE), COALESCE(u.vip_theme, ''), COALESCE(u.vip_badge, ''), COALESCE(u.vip_nickname_gradient, ''), COALESCE(u.vip_custom_title, ''),
 		COALESCE(p.likes_count, 0) as likes_count,
 		COALESCE(p.comments_count, 0) as comments_count,
 		EXISTS(SELECT 1 FROM likes WHERE user_id = $1 AND post_id = p.id) as is_liked,
@@ -273,6 +276,7 @@ func (r *PostRepository) GetPostsByUserID(authorID, currentUserID int) ([]models
 			&p.ChannelID, &p.PollID,
 			&p.Signature, &p.AuthorPubKey, &p.IsVerified,
 			&p.User.ID, &p.User.Username, &p.User.DisplayName, &p.User.AvatarURL, &p.User.Bio,
+			&p.User.IsVIP, &p.User.VIPTheme, &p.User.VIPBadge, &p.User.VIPNicknameGradient, &p.User.VIPCustomTitle,
 			&p.LikesCount, &p.CommentsCount, &p.IsLiked, &p.HidePreview,
 			&chID, &chName, &chHandle, &chAvatar, &chSubs,
 		); err != nil {
@@ -376,6 +380,7 @@ func (r *PostRepository) GetPostByID(postID, currentUserID int) (*models.Post, e
 		p.channel_id, p.poll_id,
 		COALESCE(p.signature, ''), COALESCE(p.author_pubkey, ''), COALESCE(p.is_verified, FALSE),
 		u.id, u.username, u.display_name, u.avatar_url, u.bio,
+		COALESCE(u.is_vip, FALSE), COALESCE(u.vip_theme, ''), COALESCE(u.vip_badge, ''), COALESCE(u.vip_nickname_gradient, ''), COALESCE(u.vip_custom_title, ''),
 		COALESCE(p.likes_count, 0) as likes_count,
 		COALESCE(p.comments_count, 0) as comments_count,
 		EXISTS(SELECT 1 FROM likes WHERE user_id = $1 AND post_id = p.id) as is_liked,
@@ -397,6 +402,7 @@ func (r *PostRepository) GetPostByID(postID, currentUserID int) (*models.Post, e
 		&p.ChannelID, &p.PollID,
 		&p.Signature, &p.AuthorPubKey, &p.IsVerified,
 		&p.User.ID, &p.User.Username, &p.User.DisplayName, &p.User.AvatarURL, &p.User.Bio,
+		&p.User.IsVIP, &p.User.VIPTheme, &p.User.VIPBadge, &p.User.VIPNicknameGradient, &p.User.VIPCustomTitle,
 		&p.LikesCount, &p.CommentsCount, &p.IsLiked, &p.HidePreview,
 		&chID, &chName, &chHandle, &chAvatar, &chSubs,
 	)
@@ -507,7 +513,8 @@ func (r *PostRepository) GetCommentsByPostIDs(postIDs []int) (map[int][]models.C
 	SELECT 
 		c.id, c.post_id, c.user_id, c.content, COALESCE(c.is_edited, FALSE), c.created_at,
 		c.parent_id, c.reply_to_user_id,
-		u.id, u.username, u.display_name, u.avatar_url, u.bio
+		u.id, u.username, u.display_name, u.avatar_url, u.bio,
+		COALESCE(u.is_vip, FALSE), COALESCE(u.vip_theme, ''), COALESCE(u.vip_badge, ''), COALESCE(u.vip_nickname_gradient, ''), COALESCE(u.vip_custom_title, '')
 	FROM comments c
 	JOIN users u ON u.id = c.user_id
 	WHERE c.post_id = ANY($1)
@@ -528,6 +535,7 @@ func (r *PostRepository) GetCommentsByPostIDs(postIDs []int) (map[int][]models.C
 			&c.ID, &c.PostID, &c.UserID, &c.Content, &c.IsEdited, &c.CreatedAt,
 			&parentIDNull, &replyToNull,
 			&c.User.ID, &c.User.Username, &c.User.DisplayName, &c.User.AvatarURL, &c.User.Bio,
+			&c.User.IsVIP, &c.User.VIPTheme, &c.User.VIPBadge, &c.User.VIPNicknameGradient, &c.User.VIPCustomTitle,
 		); err != nil {
 			return nil, fmt.Errorf("scan batch comment: %w", err)
 		}
@@ -551,7 +559,8 @@ func (r *PostRepository) GetComments(postID int) ([]models.Comment, error) {
 	SELECT 
 		c.id, c.post_id, c.user_id, c.content, COALESCE(c.is_edited, FALSE), c.created_at,
 		c.parent_id, c.reply_to_user_id,
-		u.id, u.username, u.display_name, u.avatar_url, u.bio
+		u.id, u.username, u.display_name, u.avatar_url, u.bio,
+		COALESCE(u.is_vip, FALSE), COALESCE(u.vip_theme, ''), COALESCE(u.vip_badge, ''), COALESCE(u.vip_nickname_gradient, ''), COALESCE(u.vip_custom_title, '')
 	FROM comments c
 	JOIN users u ON u.id = c.user_id
 	WHERE c.post_id = $1
@@ -573,6 +582,7 @@ func (r *PostRepository) GetComments(postID int) ([]models.Comment, error) {
 			&c.ID, &c.PostID, &c.UserID, &c.Content, &c.IsEdited, &c.CreatedAt,
 			&parentIDNull, &replyToNull,
 			&c.User.ID, &c.User.Username, &c.User.DisplayName, &c.User.AvatarURL, &c.User.Bio,
+			&c.User.IsVIP, &c.User.VIPTheme, &c.User.VIPBadge, &c.User.VIPNicknameGradient, &c.User.VIPCustomTitle,
 		); err != nil {
 			return nil, err
 		}
@@ -607,7 +617,8 @@ func (r *PostRepository) GetCommentByID(commentID int) (*models.Comment, error) 
 	SELECT 
 		c.id, c.post_id, c.user_id, c.content, COALESCE(c.is_edited, FALSE), c.created_at,
 		c.parent_id, c.reply_to_user_id,
-		u.id, u.username, u.display_name, u.avatar_url, u.bio
+		u.id, u.username, u.display_name, u.avatar_url, u.bio,
+		COALESCE(u.is_vip, FALSE), COALESCE(u.vip_theme, ''), COALESCE(u.vip_badge, ''), COALESCE(u.vip_nickname_gradient, ''), COALESCE(u.vip_custom_title, '')
 	FROM comments c
 	JOIN users u ON u.id = c.user_id
 	WHERE c.id = $1
@@ -620,6 +631,7 @@ func (r *PostRepository) GetCommentByID(commentID int) (*models.Comment, error) 
 		&c.ID, &c.PostID, &c.UserID, &c.Content, &c.IsEdited, &c.CreatedAt,
 		&parentIDNull, &replyToNull,
 		&c.User.ID, &c.User.Username, &c.User.DisplayName, &c.User.AvatarURL, &c.User.Bio,
+		&c.User.IsVIP, &c.User.VIPTheme, &c.User.VIPBadge, &c.User.VIPNicknameGradient, &c.User.VIPCustomTitle,
 	)
 	if err != nil {
 		return nil, err
@@ -854,6 +866,7 @@ func (r *PostRepository) GetChannelPosts(channelID, currentUserID int, limit, of
 		p.channel_id, p.poll_id,
 		COALESCE(p.signature, ''), COALESCE(p.author_pubkey, ''), COALESCE(p.is_verified, FALSE),
 		u.id, u.username, u.display_name, u.avatar_url, u.bio,
+		COALESCE(u.is_vip, FALSE), COALESCE(u.vip_theme, ''), COALESCE(u.vip_badge, ''), COALESCE(u.vip_nickname_gradient, ''), COALESCE(u.vip_custom_title, ''),
 		COALESCE(p.likes_count, 0) as likes_count,
 		COALESCE(p.comments_count, 0) as comments_count,
 		EXISTS(SELECT 1 FROM likes WHERE user_id = $1 AND post_id = p.id) as is_liked,
@@ -887,6 +900,7 @@ func (r *PostRepository) GetChannelPosts(channelID, currentUserID int, limit, of
 			&p.ChannelID, &p.PollID,
 			&p.Signature, &p.AuthorPubKey, &p.IsVerified,
 			&p.User.ID, &p.User.Username, &p.User.DisplayName, &p.User.AvatarURL, &p.User.Bio,
+			&p.User.IsVIP, &p.User.VIPTheme, &p.User.VIPBadge, &p.User.VIPNicknameGradient, &p.User.VIPCustomTitle,
 			&p.LikesCount, &p.CommentsCount, &p.IsLiked, &p.HidePreview,
 			&chID, &chName, &chHandle, &chAvatar, &chSubs,
 		); err != nil {
