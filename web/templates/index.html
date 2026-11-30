@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v5">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v7">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
@@ -1150,6 +1150,28 @@
                         <label for="editVipCustomTitle">Персональный VIP-титул (под ником):</label>
                         <input type="text" id="editVipCustomTitle" class="form-control" placeholder="Например: 👑 VIP Patron • Олег" maxlength="80" oninput="updateModalLivePreview()">
                     </div>
+
+                    <div class="form-group">
+                        <label for="editVipPostLineColor">🎨 Цвет акцентной линии постов в ленте:</label>
+                        <div class="vip-line-color-picker-row">
+                            <select id="editVipPostLineColor" class="form-control custom-select-input" onchange="onVipPostLineColorChange(this.value)">
+                                <option value="gold">👑 Золотой луч (Классический VIP)</option>
+                                <option value="cyan">⚡ Неоновый циан (Киберпанк)</option>
+                                <option value="crimson">🔥 Рубиновое пламя</option>
+                                <option value="emerald">🌿 Изумрудный матрикс</option>
+                                <option value="purple">🔮 Королевский аметист</option>
+                                <option value="diamond">💎 Ледяная платина</option>
+                                <option value="sunset">🌅 Закатный перламутр</option>
+                                <option value="rainbow">🌈 Радужный спектр (RGB перелив)</option>
+                                <option value="custom">🎨 Свой оттенок (выбрать из палитры)</option>
+                                <option value="none">✕ Без линии (скрыть акцент)</option>
+                            </select>
+                            <input type="color" id="editVipPostLineColorCustom" class="vip-color-swatch-picker" value="#ffd700" onchange="onVipPostLineCustomPickerChange(this.value)" oninput="onVipPostLineCustomPickerChange(this.value)" style="display: none;" title="Выбрать свой цвет линии">
+                        </div>
+                        <div class="vip-line-preview-sample" id="vipLinePreviewSample">
+                            <span>Превью вида вашей публикации с выбранной линией в ленте</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1787,7 +1809,7 @@
                         {{end}}
 
                         {{range .Posts}}
-                        <article class="post-card {{if and .User.IsVIP (ne .User.VIPTheme "none")}}vip-post-card{{end}}" id="post-{{.ID}}" data-owner-id="{{.UserID}}">
+                        <article class="post-card {{if and .User.IsVIP (ne .User.VIPTheme "none") (ne .User.VIPPostLineColor "none")}}vip-post-card{{if or (eq .User.VIPPostLineColor "gold") (eq .User.VIPPostLineColor "")}} vip-line-gold{{else if eq .User.VIPPostLineColor "cyan"}} vip-line-cyan{{else if eq .User.VIPPostLineColor "crimson"}} vip-line-crimson{{else if eq .User.VIPPostLineColor "emerald"}} vip-line-emerald{{else if eq .User.VIPPostLineColor "purple"}} vip-line-purple{{else if eq .User.VIPPostLineColor "diamond"}} vip-line-diamond{{else if eq .User.VIPPostLineColor "sunset"}} vip-line-sunset{{else if eq .User.VIPPostLineColor "rainbow"}} vip-line-rainbow{{end}}{{end}}" id="post-{{.ID}}" data-owner-id="{{.UserID}}" data-post-line="{{.User.VIPPostLineColor}}"{{if and .User.IsVIP (ne .User.VIPTheme "none") (ne .User.VIPPostLineColor "") (ne .User.VIPPostLineColor "none") (ne .User.VIPPostLineColor "gold") (ne .User.VIPPostLineColor "cyan") (ne .User.VIPPostLineColor "crimson") (ne .User.VIPPostLineColor "emerald") (ne .User.VIPPostLineColor "purple") (ne .User.VIPPostLineColor "diamond") (ne .User.VIPPostLineColor "sunset") (ne .User.VIPPostLineColor "rainbow")}} style="--vip-line-color: {{.User.VIPPostLineColor}};"{{end}}>
                             <div class="post-header">
                                 <div class="author-block">
                                     <img src="{{.User.AvatarURL}}" alt="avatar" class="author-avatar cursor-pointer" onclick="openUserProfile({{.User.ID}})">
@@ -3349,11 +3371,12 @@
     window.CURRENT_USER_VIP_BADGE = "{{.CurrentUser.VIPBadge}}";
     window.CURRENT_USER_VIP_GRADIENT = "{{.CurrentUser.VIPNicknameGradient}}";
     window.CURRENT_USER_VIP_CUSTOM_TITLE = "{{.CurrentUser.VIPCustomTitle}}";
+    window.CURRENT_USER_VIP_POST_LINE_COLOR = "{{.CurrentUser.VIPPostLineColor}}";
     window.CURRENT_FEED_TYPE = "{{.FeedType}}";
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v6"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v7"></script>
 
 
 <!-- ==========================================

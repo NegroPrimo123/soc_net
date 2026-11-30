@@ -58,6 +58,7 @@ type User struct {
 	VIPBadge            string     `json:"vip_badge"`
 	VIPNicknameGradient string     `json:"vip_nickname_gradient"`
 	VIPCustomTitle      string     `json:"vip_custom_title"`
+	VIPPostLineColor    string     `json:"vip_post_line_color"`
 }
 
 type Gift struct {
@@ -227,6 +228,7 @@ type UpdateProfileRequest struct {
 	VIPBadge            string `json:"vip_badge"`
 	VIPNicknameGradient string `json:"vip_nickname_gradient"`
 	VIPCustomTitle      string `json:"vip_custom_title"`
+	VIPPostLineColor    string `json:"vip_post_line_color"`
 }
 
 type VIPPurchaseRequest struct {

@@ -2270,8 +2270,13 @@ function createPostElement(post) {
             postAuthorShimmerClass = userGradient;
         }
         const userTheme = (post.user && post.user.vip_theme) ? post.user.vip_theme : (isCurrentUserAuthor ? (window.CURRENT_USER_VIP_THEME || 'vip-theme-emperor') : 'vip-theme-emperor');
-        if (userTheme && userTheme !== 'none') {
-            article.classList.add('vip-post-card');
+        const userLineColor = (post.user && post.user.vip_post_line_color) ? post.user.vip_post_line_color : (isCurrentUserAuthor ? (window.CURRENT_USER_VIP_POST_LINE_COLOR || 'gold') : 'gold');
+        if (userTheme && userTheme !== 'none' && userLineColor !== 'none') {
+            if (typeof applyVipPostLineColor === 'function') {
+                applyVipPostLineColor(article, userLineColor);
+            } else {
+                article.classList.add('vip-post-card');
+            }
         }
     }
 
@@ -3994,6 +3999,29 @@ async function openEditProfileModal() {
     const editVipCustomTitle = document.getElementById('editVipCustomTitle');
     if (editVipCustomTitle) editVipCustomTitle.value = u.vip_custom_title || '';
 
+    const editVipLineSelect = document.getElementById('editVipPostLineColor');
+    const editVipLineCustom = document.getElementById('editVipPostLineColorCustom');
+    const lineVal = u.vip_post_line_color || 'gold';
+    const presetLineVals = ['gold', 'cyan', 'crimson', 'emerald', 'purple', 'diamond', 'sunset', 'rainbow', 'none'];
+    if (editVipLineSelect) {
+        if (presetLineVals.includes(lineVal)) {
+            editVipLineSelect.value = lineVal;
+            if (editVipLineCustom) editVipLineCustom.style.display = 'none';
+        } else if (lineVal.startsWith('#')) {
+            editVipLineSelect.value = 'custom';
+            if (editVipLineCustom) {
+                editVipLineCustom.value = lineVal;
+                editVipLineCustom.style.display = 'block';
+            }
+        } else {
+            editVipLineSelect.value = 'gold';
+            if (editVipLineCustom) editVipLineCustom.style.display = 'none';
+        }
+    }
+    if (typeof updateVipLinePreviewSample === 'function') {
+        updateVipLinePreviewSample();
+    }
+
     const editVipStylesSwitch = document.getElementById('editVipStylesEnabled');
     const hasActiveStyles = (u.vip_theme && u.vip_theme !== 'none') || 
                             (u.vip_badge && u.vip_badge !== 'none') || 
@@ -4544,6 +4572,10 @@ async function handleProfileUpdate(e) {
     const vipBadge = (document.getElementById('editVipBadge')?.value || 'crown').trim();
     const vipNicknameGradient = (document.getElementById('editVipNicknameGradient')?.value || 'none').trim();
     const vipCustomTitle = (document.getElementById('editVipCustomTitle')?.value || '').trim();
+    let vipPostLineColor = (document.getElementById('editVipPostLineColor')?.value || 'gold').trim();
+    if (vipPostLineColor === 'custom') {
+        vipPostLineColor = (document.getElementById('editVipPostLineColorCustom')?.value || '#ffd700').trim();
+    }
     const vipAvatarFrame = (document.getElementById('editVipAvatarFrame')?.value || '').trim();
     let finalAvatarFrame = avatarFrame;
     if (vipAvatarFrame && vipAvatarFrame.startsWith('vip-')) {
@@ -4591,6 +4623,7 @@ async function handleProfileUpdate(e) {
                 vip_badge: vipBadge,
                 vip_nickname_gradient: vipNicknameGradient,
                 vip_custom_title: vipCustomTitle,
+                vip_post_line_color: vipPostLineColor,
                 skills_tags: skillsTags,
                 social_links: JSON.stringify(socialLinksObj),
                 pinned_gift_id: pinnedGiftId,
@@ -4616,6 +4649,7 @@ async function handleProfileUpdate(e) {
             window.CURRENT_USER_VIP_GRADIENT = updated.vip_nickname_gradient;
             window.CURRENT_USER_VIP_THEME = updated.vip_theme;
             window.CURRENT_USER_VIP_CUSTOM_TITLE = updated.vip_custom_title;
+            window.CURRENT_USER_VIP_POST_LINE_COLOR = updated.vip_post_line_color;
             if (typeof refreshFeedVipStylesForUser === 'function') {
                 refreshFeedVipStylesForUser(window.CURRENT_USER_ID, updated);
             }
@@ -14262,6 +14296,82 @@ function toggleVipDetailsModal(show) {
     modal.style.display = show ? 'flex' : 'none';
 }
 
+function applyVipPostLineColor(card, lineColor) {
+    if (!card) return;
+    const presetLineClasses = [
+        'vip-line-gold', 'vip-line-cyan', 'vip-line-crimson', 'vip-line-emerald',
+        'vip-line-purple', 'vip-line-diamond', 'vip-line-sunset', 'vip-line-rainbow'
+    ];
+    presetLineClasses.forEach(c => card.classList.remove(c));
+    card.style.removeProperty('--vip-line-color');
+
+    if (!lineColor || lineColor === 'none') {
+        card.classList.remove('vip-post-card');
+        card.setAttribute('data-post-line', 'none');
+        return;
+    }
+
+    card.classList.add('vip-post-card');
+    card.setAttribute('data-post-line', lineColor);
+
+    const presets = ['gold', 'cyan', 'crimson', 'emerald', 'purple', 'diamond', 'sunset', 'rainbow'];
+    if (presets.includes(lineColor)) {
+        card.classList.add(`vip-line-${lineColor}`);
+    } else if (lineColor.startsWith('#') || lineColor.startsWith('rgb')) {
+        card.style.setProperty('--vip-line-color', lineColor);
+    } else {
+        card.classList.add('vip-line-gold');
+    }
+}
+
+function onVipPostLineColorChange(val) {
+    const customPicker = document.getElementById('editVipPostLineColorCustom');
+    if (customPicker) {
+        customPicker.style.display = (val === 'custom') ? 'block' : 'none';
+    }
+    updateVipLinePreviewSample();
+}
+
+function onVipPostLineCustomPickerChange(hex) {
+    updateVipLinePreviewSample();
+}
+
+function updateVipLinePreviewSample() {
+    const sample = document.getElementById('vipLinePreviewSample');
+    const sel = document.getElementById('editVipPostLineColor');
+    const custom = document.getElementById('editVipPostLineColorCustom');
+    if (!sample || !sel) return;
+
+    const val = sel.value;
+    const colorMap = {
+        gold: '#ffd700',
+        cyan: '#00f0ff',
+        crimson: '#ff2a6d',
+        emerald: '#05ffa1',
+        purple: '#bd00ff',
+        diamond: '#38bdf8',
+        sunset: '#ff7b00',
+        rainbow: 'linear-gradient(to bottom, #ff007f, #bd00ff, #00f0ff, #05ffa1, #ffd700)'
+    };
+
+    sample.style.borderImage = 'none';
+    if (val === 'none') {
+        sample.style.borderLeft = '1px solid rgba(255, 255, 255, 0.06)';
+        sample.style.background = 'rgba(15, 23, 42, 0.65)';
+    } else if (val === 'rainbow') {
+        sample.style.borderLeft = '3.5px solid #00f0ff';
+        sample.style.borderImage = 'linear-gradient(to bottom, #ff007f, #bd00ff, #00f0ff, #05ffa1, #ffd700) 1 100%';
+        sample.style.background = 'linear-gradient(90deg, rgba(0, 240, 255, 0.07) 0%, rgba(15, 23, 42, 0.65) 140px)';
+    } else if (val === 'custom' && custom) {
+        sample.style.borderLeft = `3.5px solid ${custom.value}`;
+        sample.style.background = `linear-gradient(90deg, color-mix(in srgb, ${custom.value} 10%, transparent) 0%, rgba(15, 23, 42, 0.65) 140px)`;
+    } else {
+        const hex = colorMap[val] || '#ffd700';
+        sample.style.borderLeft = `3.5px solid ${hex}`;
+        sample.style.background = `linear-gradient(90deg, color-mix(in srgb, ${hex} 10%, transparent) 0%, rgba(15, 23, 42, 0.65) 140px)`;
+    }
+}
+
 function toggleVipStylesEnabled(enabled) {
     const editVipTheme = document.getElementById('editVipTheme');
     const editVipFrame = document.getElementById('editVipAvatarFrame');
@@ -14269,6 +14379,8 @@ function toggleVipStylesEnabled(enabled) {
     const editVipBadge = document.getElementById('editVipBadge');
     const editVipCustomTitle = document.getElementById('editVipCustomTitle');
     const normalAvatarFrame = document.getElementById('editAvatarFrame');
+    const editVipLineSelect = document.getElementById('editVipPostLineColor');
+    const editVipLineCustom = document.getElementById('editVipPostLineColorCustom');
 
     if (!enabled) {
         if (editVipTheme) editVipTheme.value = 'none';
@@ -14276,6 +14388,8 @@ function toggleVipStylesEnabled(enabled) {
         if (editVipShimmer) editVipShimmer.value = 'none';
         if (editVipBadge) editVipBadge.value = 'none';
         if (editVipCustomTitle) editVipCustomTitle.value = '';
+        if (editVipLineSelect) editVipLineSelect.value = 'none';
+        if (editVipLineCustom) editVipLineCustom.style.display = 'none';
         if (normalAvatarFrame && normalAvatarFrame.value.startsWith('vip-')) {
             normalAvatarFrame.value = 'default';
         }
@@ -14285,11 +14399,13 @@ function toggleVipStylesEnabled(enabled) {
         if (editVipFrame && !editVipFrame.value) editVipFrame.value = 'vip-royal-crown';
         if (editVipShimmer && editVipShimmer.value === 'none') editVipShimmer.value = 'shimmer-gold';
         if (editVipBadge && editVipBadge.value === 'none') editVipBadge.value = 'royal_crown';
+        if (editVipLineSelect && editVipLineSelect.value === 'none') editVipLineSelect.value = 'gold';
         if (normalAvatarFrame && normalAvatarFrame.value === 'default') {
             normalAvatarFrame.value = 'vip-royal-crown';
         }
         showToast('VIP-оформление включено', 'success');
     }
+    updateVipLinePreviewSample();
     updateModalLivePreview();
 }
 
@@ -14311,6 +14427,7 @@ function refreshFeedVipStylesForUser(userId, userObj) {
     const badge = (userObj && userObj.vip_badge) ? userObj.vip_badge : 'none';
     const gradient = (userObj && userObj.vip_nickname_gradient) ? userObj.vip_nickname_gradient : 'none';
     const theme = (userObj && userObj.vip_theme) ? userObj.vip_theme : 'none';
+    const lineColor = (userObj && userObj.vip_post_line_color) ? userObj.vip_post_line_color : 'gold';
 
     const vipThemesList = [
         'vip-theme-emperor', 'vip-theme-celestial', 'vip-theme-sovereign', 'vip-theme-diamond',
@@ -14325,9 +14442,10 @@ function refreshFeedVipStylesForUser(userId, userObj) {
     const postCards = document.querySelectorAll(`.post-card[data-owner-id="${userId}"]`);
     postCards.forEach(card => {
         vipThemesList.forEach(t => card.classList.remove(t));
-        card.classList.remove('vip-post-card');
-        if (isVip && theme && theme !== 'none') {
-            card.classList.add('vip-post-card');
+        if (isVip && theme && theme !== 'none' && lineColor !== 'none') {
+            applyVipPostLineColor(card, lineColor);
+        } else {
+            applyVipPostLineColor(card, 'none');
         }
 
         const authorName = card.querySelector('.author-name');

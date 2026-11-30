@@ -151,6 +151,7 @@ func migrate(db *sql.DB) error {
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_badge VARCHAR(50) DEFAULT 'crown';
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_nickname_gradient VARCHAR(50) DEFAULT 'shimmer-gold';
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_custom_title VARCHAR(100) DEFAULT '';
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_post_line_color VARCHAR(50) DEFAULT 'gold';
 	ALTER TABLE users ALTER COLUMN status_emoji TYPE VARCHAR(100);
 	ALTER TABLE users ALTER COLUMN avatar_frame TYPE VARCHAR(255);
 
@@ -754,6 +755,7 @@ func seed(db *sql.DB) error {
 			vip_badge = 'frost_crown',
 			vip_nickname_gradient = 'shimmer-ice',
 			vip_custom_title = '👑 Ледяная Королева • VIP Patron',
+			vip_post_line_color = 'diamond',
 			avatar_frame = 'vip-frost-crown',
 			profile_bg_effect = 'arctic-blizzard',
 			vip_until = NOW() + INTERVAL '3650 days'
@@ -768,6 +770,7 @@ func seed(db *sql.DB) error {
 			vip_badge = CASE WHEN vip_badge = '' OR vip_badge = 'crown' THEN 'royal_crown' ELSE vip_badge END,
 			vip_nickname_gradient = CASE WHEN vip_nickname_gradient = '' THEN 'shimmer-gold' ELSE vip_nickname_gradient END,
 			vip_custom_title = CASE WHEN vip_custom_title = '' THEN '👑 VIP Patron • Олег' ELSE vip_custom_title END,
+			vip_post_line_color = CASE WHEN vip_post_line_color = '' OR vip_post_line_color IS NULL THEN 'gold' ELSE vip_post_line_color END,
 			avatar_frame = CASE WHEN avatar_frame = '' OR avatar_frame = 'default' THEN 'vip-royal-crown' ELSE avatar_frame END,
 			vip_until = NOW() + INTERVAL '3650 days'
 		WHERE LOWER(username) IN ('oleg', 'admin');

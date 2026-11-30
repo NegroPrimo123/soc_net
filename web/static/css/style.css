@@ -11907,13 +11907,13 @@ input:checked + .toggle-slider:before {
    VIP КЛУБ & ЭКСКЛЮЗИВНАЯ КАСТОМИЗАЦИЯ ПРОФИЛЯ (500 ₽)
    ========================================================= */
 
-/* Аппаратно-ускоренная плавная анимация перелива жидкого света */
+/* Аппаратно-ускоренная плавная анимация перелива жидкого света в реальном времени */
 @keyframes vipLiquidShimmer {
     0% {
-        background-position: 200% 50%;
+        background-position: 0% center;
     }
     100% {
-        background-position: -200% 50%;
+        background-position: -300% center;
     }
 }
 
@@ -11951,77 +11951,116 @@ input:checked + .toggle-slider:before {
 .shimmer-neon,
 .shimmer-sunset {
     display: inline-block !important;
-    background-size: 250% 100% !important;
+    background-size: 300% 100% !important;
+    background-repeat: repeat-x !important;
     -webkit-background-clip: text !important;
     background-clip: text !important;
     -webkit-text-fill-color: transparent !important;
-    animation: vipLiquidShimmer 4s linear infinite !important;
+    color: transparent !important;
+    animation: vipLiquidShimmer 2.6s linear infinite !important;
     will-change: background-position !important;
     transform: translateZ(0) !important;
     backface-visibility: hidden !important;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.18));
     font-weight: 800 !important;
 }
 
 /* 1. Золотой Перламутр */
 .shimmer-gold {
-    background: linear-gradient(90deg, #d4af37 0%, #ffffff 25%, #ffdf73 50%, #ffffff 75%, #d4af37 100%) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
+    background-image: linear-gradient(90deg, #ffd700 0%, #fff2a8 20%, #ffffff 40%, #ff8c00 60%, #fff2a8 80%, #ffd700 100%) !important;
 }
 
 /* 2. Бриллиантовый Блеск */
 .shimmer-diamond {
-    background: linear-gradient(90deg, #38bdf8 0%, #ffffff 25%, #bae6fd 50%, #ffffff 75%, #38bdf8 100%) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
+    background-image: linear-gradient(90deg, #00d2ff 0%, #e0f7ff 20%, #ffffff 40%, #3a7bd5 60%, #e0f7ff 80%, #00d2ff 100%) !important;
 }
 
 /* 3. Небесный Астрал */
 .shimmer-celestial {
-    background: linear-gradient(90deg, #a855f7 0%, #ffffff 25%, #67e8f9 50%, #ffffff 75%, #a855f7 100%) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
+    background-image: linear-gradient(90deg, #ec4899 0%, #8b5cf6 25%, #ffffff 50%, #3b82f6 75%, #ec4899 100%) !important;
 }
 
 /* 4. Розовое Золото / Суверен */
 .shimmer-sovereign {
-    background: linear-gradient(90deg, #fb7185 0%, #ffffff 25%, #fde047 50%, #ffffff 75%, #fb7185 100%) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
+    background-image: linear-gradient(90deg, #a855f7 0%, #f43f5e 25%, #ffffff 50%, #fb923c 75%, #a855f7 100%) !important;
 }
 
 /* 5. Изумрудный Люкс */
 .shimmer-emerald {
-    background: linear-gradient(90deg, #10b981 0%, #ffffff 25%, #a7f3d0 50%, #ffffff 75%, #10b981 100%) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
+    background-image: linear-gradient(90deg, #10b981 0%, #6ee7b7 25%, #ffffff 50%, #059669 75%, #10b981 100%) !important;
 }
 
 /* Fallback-алиасы для обратной совместимости */
 .shimmer-ice {
-    background: linear-gradient(90deg, #38bdf8 0%, #e0f2fe 25%, #818cf8 50%, #e0f2fe 75%, #38bdf8 100%) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
+    background-image: linear-gradient(90deg, #38bdf8 0%, #bae6fd 25%, #ffffff 50%, #818cf8 75%, #38bdf8 100%) !important;
 }
 
 .shimmer-neon {
-    background: linear-gradient(90deg, #00f0ff 0%, #ffffff 25%, #10b981 50%, #ffffff 75%, #00f0ff 100%) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
+    background-image: linear-gradient(90deg, #ff007f 0%, #00f0ff 25%, #ffffff 50%, #ffe600 75%, #ff007f 100%) !important;
 }
 
 .shimmer-sunset {
-    background: linear-gradient(90deg, #ff007f 0%, #ffffff 25%, #fbbf24 50%, #ffffff 75%, #ff007f 100%) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
+    background-image: linear-gradient(90deg, #f97316 0%, #f43f5e 25%, #ffffff 50%, #a855f7 75%, #f97316 100%) !important;
 }
 
-/* --- Карточки постов VIP-авторов в ленте --- */
+/* --- Карточки постов VIP-авторов в ленте (с настраиваемым цветом линии) --- */
 .post-card.vip-post-card {
-    border-left: 2.5px solid rgba(212, 175, 55, 0.7) !important;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4), inset 0 0 35px rgba(212, 175, 55, 0.02) !important;
+    --vip-line-color: #ffd700;
+    --vip-line-glow: rgba(255, 215, 0, 0.25);
+    border-left: 3.5px solid var(--vip-line-color) !important;
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--vip-line-color) 6%, transparent) 0%, transparent 140px) !important;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4) !important;
     position: relative;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.post-card.vip-post-card:hover {
+    box-shadow: -4px 0 18px -2px color-mix(in srgb, var(--vip-line-color) 35%, transparent), 0 8px 28px rgba(0, 0, 0, 0.5) !important;
+}
+
+.post-card.vip-post-card.vip-line-gold { --vip-line-color: #ffd700; }
+.post-card.vip-post-card.vip-line-cyan { --vip-line-color: #00f0ff; }
+.post-card.vip-post-card.vip-line-crimson { --vip-line-color: #ff2a6d; }
+.post-card.vip-post-card.vip-line-emerald { --vip-line-color: #05ffa1; }
+.post-card.vip-post-card.vip-line-purple { --vip-line-color: #bd00ff; }
+.post-card.vip-post-card.vip-line-diamond { --vip-line-color: #38bdf8; }
+.post-card.vip-post-card.vip-line-sunset { --vip-line-color: #ff7b00; }
+.post-card.vip-post-card.vip-line-rainbow {
+    border-left: 3.5px solid #00f0ff !important;
+    border-image: linear-gradient(to bottom, #ff007f, #bd00ff, #00f0ff, #05ffa1, #ffd700) 1 100% !important;
+    background-image: linear-gradient(90deg, rgba(0, 240, 255, 0.05) 0%, transparent 140px) !important;
+}
+
+.vip-line-color-picker-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.vip-line-color-picker-row .custom-select-input {
+    flex: 1;
+}
+
+.vip-color-swatch-picker {
+    width: 44px;
+    height: 40px;
+    padding: 2px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(15, 23, 42, 0.85);
+    cursor: pointer;
+}
+
+.vip-line-preview-sample {
+    margin-top: 8px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-left: 3.5px solid var(--vip-preview-line, #ffd700);
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.78);
+    transition: border-color 0.25s ease, background 0.25s ease;
 }
 
 /* --- VIP Бейджи и плашки --- */

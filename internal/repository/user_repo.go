@@ -45,7 +45,8 @@ func (r *UserRepository) GetAll(currentUserID int) ([]models.User, error) {
 		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
 		COALESCE(u.vip_badge, 'crown') as vip_badge,
 		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
-		COALESCE(u.vip_custom_title, '') as vip_custom_title
+		COALESCE(u.vip_custom_title, '') as vip_custom_title,
+		COALESCE(u.vip_post_line_color, 'gold') as vip_post_line_color
 	FROM users u
 	ORDER BY u.id ASC
 	LIMIT 50
@@ -67,7 +68,7 @@ func (r *UserRepository) GetAll(currentUserID int) ([]models.User, error) {
 			&u.CreatedAt,
 			&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount, &u.IsFollowing,
 			&u.ExperiencePoints, &u.AccountLevel,
-			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
+			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle, &u.VIPPostLineColor,
 		); err != nil {
 			return nil, fmt.Errorf("scan user: %w", err)
 		}
@@ -98,7 +99,8 @@ func (r *UserRepository) Search(currentUserID int, search string) ([]models.User
 		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
 		COALESCE(u.vip_badge, 'crown') as vip_badge,
 		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
-		COALESCE(u.vip_custom_title, '') as vip_custom_title
+		COALESCE(u.vip_custom_title, '') as vip_custom_title,
+		COALESCE(u.vip_post_line_color, 'gold') as vip_post_line_color
 	FROM users u
 	WHERE LOWER(u.username) LIKE LOWER($2) OR LOWER(u.display_name) LIKE LOWER($2)
 	ORDER BY u.id ASC
@@ -121,7 +123,7 @@ func (r *UserRepository) Search(currentUserID int, search string) ([]models.User
 			&u.CreatedAt,
 			&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount, &u.IsFollowing,
 			&u.ExperiencePoints, &u.AccountLevel,
-			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
+			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle, &u.VIPPostLineColor,
 		); err != nil {
 			return nil, fmt.Errorf("scan user: %w", err)
 		}
@@ -152,7 +154,8 @@ func (r *UserRepository) GetByID(id int, currentUserID int) (*models.User, error
 		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
 		COALESCE(u.vip_badge, 'crown') as vip_badge,
 		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
-		COALESCE(u.vip_custom_title, '') as vip_custom_title
+		COALESCE(u.vip_custom_title, '') as vip_custom_title,
+		COALESCE(u.vip_post_line_color, 'gold') as vip_post_line_color
 	FROM users u
 	WHERE u.id = $2
 	`
@@ -165,7 +168,7 @@ func (r *UserRepository) GetByID(id int, currentUserID int) (*models.User, error
 		&u.CreatedAt,
 		&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount, &u.IsFollowing,
 		&u.ExperiencePoints, &u.AccountLevel,
-		&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
+		&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle, &u.VIPPostLineColor,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -197,6 +200,10 @@ func (r *UserRepository) UpdateProfile(userID int, req models.UpdateProfileReque
 		req.VIPNicknameGradient = "none"
 	}
 
+	if req.VIPPostLineColor == "" {
+		req.VIPPostLineColor = "gold"
+	}
+
 	query := `
 	UPDATE users
 	SET display_name = $1, bio = $2, avatar_url = $3, banner_url = $4,
@@ -207,8 +214,9 @@ func (r *UserRepository) UpdateProfile(userID int, req models.UpdateProfileReque
 	    vip_theme = CASE WHEN is_vip THEN $17 ELSE vip_theme END,
 	    vip_badge = CASE WHEN is_vip THEN $18 ELSE vip_badge END,
 	    vip_nickname_gradient = CASE WHEN is_vip THEN $19 ELSE vip_nickname_gradient END,
-	    vip_custom_title = CASE WHEN is_vip THEN $20 ELSE vip_custom_title END
-	WHERE id = $21
+	    vip_custom_title = CASE WHEN is_vip THEN $20 ELSE vip_custom_title END,
+	    vip_post_line_color = CASE WHEN is_vip THEN $21 ELSE vip_post_line_color END
+	WHERE id = $22
 	`
 	_, err := r.db.Exec(query,
 		req.DisplayName, req.Bio, req.AvatarURL, req.BannerURL,
@@ -216,7 +224,7 @@ func (r *UserRepository) UpdateProfile(userID int, req models.UpdateProfileReque
 		req.AccentColor, req.AvatarFrame, req.ProfileBgEffect,
 		req.SkillsTags, req.SocialLinks, req.PinnedGiftID,
 		req.MusicURL, req.MusicTitle, req.MusicArtist,
-		req.VIPTheme, req.VIPBadge, req.VIPNicknameGradient, req.VIPCustomTitle,
+		req.VIPTheme, req.VIPBadge, req.VIPNicknameGradient, req.VIPCustomTitle, req.VIPPostLineColor,
 		userID,
 	)
 	if err != nil {
@@ -288,7 +296,8 @@ func (r *UserRepository) GetFollowers(userID, currentUserID int) ([]models.User,
 		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
 		COALESCE(u.vip_badge, 'crown') as vip_badge,
 		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
-		COALESCE(u.vip_custom_title, '') as vip_custom_title
+		COALESCE(u.vip_custom_title, '') as vip_custom_title,
+		COALESCE(u.vip_post_line_color, 'gold') as vip_post_line_color
 	FROM follows f
 	JOIN users u ON u.id = f.follower_id
 	WHERE f.following_id = $2
@@ -311,7 +320,7 @@ func (r *UserRepository) GetFollowers(userID, currentUserID int) ([]models.User,
 			&u.CreatedAt,
 			&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount, &u.IsFollowing,
 			&u.ExperiencePoints, &u.AccountLevel,
-			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
+			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle, &u.VIPPostLineColor,
 		); err != nil {
 			return nil, err
 		}
@@ -342,7 +351,8 @@ func (r *UserRepository) GetFollowing(userID, currentUserID int) ([]models.User,
 		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
 		COALESCE(u.vip_badge, 'crown') as vip_badge,
 		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
-		COALESCE(u.vip_custom_title, '') as vip_custom_title
+		COALESCE(u.vip_custom_title, '') as vip_custom_title,
+		COALESCE(u.vip_post_line_color, 'gold') as vip_post_line_color
 	FROM follows f
 	JOIN users u ON u.id = f.following_id
 	WHERE f.follower_id = $2
@@ -365,7 +375,7 @@ func (r *UserRepository) GetFollowing(userID, currentUserID int) ([]models.User,
 			&u.CreatedAt,
 			&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount, &u.IsFollowing,
 			&u.ExperiencePoints, &u.AccountLevel,
-			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
+			&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle, &u.VIPPostLineColor,
 		); err != nil {
 			return nil, err
 		}
@@ -512,7 +522,8 @@ func (r *UserRepository) GetUserBySession(token string) (*models.User, error) {
 		COALESCE(u.vip_theme, 'vip-gold') as vip_theme,
 		COALESCE(u.vip_badge, 'crown') as vip_badge,
 		COALESCE(u.vip_nickname_gradient, 'shimmer-gold') as vip_nickname_gradient,
-		COALESCE(u.vip_custom_title, '') as vip_custom_title
+		COALESCE(u.vip_custom_title, '') as vip_custom_title,
+		COALESCE(u.vip_post_line_color, 'gold') as vip_post_line_color
 	FROM sessions s
 	JOIN users u ON u.id = s.user_id
 	WHERE s.token = $1 AND s.expires_at > NOW()
@@ -526,7 +537,7 @@ func (r *UserRepository) GetUserBySession(token string) (*models.User, error) {
 		&u.CreatedAt,
 		&u.PostsCount, &u.Followers, &u.Following, &u.GiftsCount,
 		&u.ExperiencePoints, &u.AccountLevel,
-		&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle,
+		&u.IsVIP, &u.VIPUntil, &u.VIPTheme, &u.VIPBadge, &u.VIPNicknameGradient, &u.VIPCustomTitle, &u.VIPPostLineColor,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
