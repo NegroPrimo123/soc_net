@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v7">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
@@ -1101,73 +1101,93 @@
                         </button>
                     </div>
 
-                    <div class="form-group">
-                        <label class="form-label">Эксклюзивная VIP-тема оформления профиля:</label>
-                        <select id="editVipTheme" class="form-control" onchange="updateModalLivePreview()">
-                            <option value="none">⚪ Стандартный вид (без VIP-темы)</option>
-                            <option value="vip-theme-emperor">👑 Императорский Люкс (Obsidian & Liquid Gold)</option>
-                            <option value="vip-theme-celestial">🌌 Небесный Астрал (Deep Indigo & Starlight)</option>
-                            <option value="vip-theme-sovereign">⚜️ Суверен Киберпанк (Titanium Platinum & Gold Circuit)</option>
-                            <option value="vip-theme-diamond">💎 Бриллиантовый Призматик (Prismatic Crystal Glow)</option>
-                        </select>
+                    <div class="vip-studio-section">
+                        <label class="vip-studio-label">1. Эксклюзивная VIP-тема профиля</label>
+                        <div class="vip-visual-grid" id="vipThemeGrid">
+                            <button type="button" class="vip-visual-card" data-vip-theme="none" onclick="selectVipTheme('none')">
+                                <span class="vip-swatch-box swatch-none">⚪</span>
+                                <span class="vip-swatch-name">Без темы</span>
+                            </button>
+                            <button type="button" class="vip-visual-card" data-vip-theme="vip-theme-emperor" onclick="selectVipTheme('vip-theme-emperor')">
+                                <span class="vip-swatch-box swatch-emperor">👑</span>
+                                <span class="vip-swatch-name">Император</span>
+                            </button>
+                            <button type="button" class="vip-visual-card" data-vip-theme="vip-theme-celestial" onclick="selectVipTheme('vip-theme-celestial')">
+                                <span class="vip-swatch-box swatch-celestial">🌌</span>
+                                <span class="vip-swatch-name">Астрал</span>
+                            </button>
+                            <button type="button" class="vip-visual-card" data-vip-theme="vip-theme-sovereign" onclick="selectVipTheme('vip-theme-sovereign')">
+                                <span class="vip-swatch-box swatch-sovereign">⚜️</span>
+                                <span class="vip-swatch-name">Суверен</span>
+                            </button>
+                            <button type="button" class="vip-visual-card" data-vip-theme="vip-theme-diamond" onclick="selectVipTheme('vip-theme-diamond')">
+                                <span class="vip-swatch-box swatch-diamond">💎</span>
+                                <span class="vip-swatch-name">Бриллиант</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="editVipTheme" value="none">
                     </div>
 
-                    <div class="form-group">
-                        <label class="form-label">Эксклюзивная VIP-рамка аватара:</label>
-                        <select id="editVipAvatarFrame" class="form-control" onchange="onVipAvatarFrameChange(this.value)">
-                            <option value="default">⚪ Стандартная рамка (без VIP-рамки)</option>
-                            <option value="vip-royal-crown">👑 Королевская Корона (Regal Crown & Sparkles)</option>
-                            <option value="vip-sovereign-ring">🪐 Двойная Золотая Орбита (Dual Luxury Orbital)</option>
-                            <option value="vip-diamond-edge">💎 Алмазный Граненый Обод (Prismatic Diamond Edge)</option>
-                            <option value="vip-hyper-aura">✨ Золотая Аура Превосходства (Soft Luxury Backlight)</option>
-                        </select>
+                    <div class="vip-studio-section">
+                        <label class="vip-studio-label">2. VIP-рамка аватара</label>
+                        <div class="chips-selector-row" id="vipFrameChipsRow">
+                            <span class="choice-chip" data-vip-frame="" onclick="selectVipAvatarFrame('')">⚪ Из вкладки Аватар</span>
+                            <span class="choice-chip" data-vip-frame="vip-royal-crown" onclick="selectVipAvatarFrame('vip-royal-crown')">👑 Королевская Корона</span>
+                            <span class="choice-chip" data-vip-frame="vip-sovereign-ring" onclick="selectVipAvatarFrame('vip-sovereign-ring')">🪐 Золотая Орбита</span>
+                            <span class="choice-chip" data-vip-frame="vip-diamond-edge" onclick="selectVipAvatarFrame('vip-diamond-edge')">💎 Алмазный Обод</span>
+                            <span class="choice-chip" data-vip-frame="vip-hyper-aura" onclick="selectVipAvatarFrame('vip-hyper-aura')">✨ Золотая Аура</span>
+                        </div>
+                        <input type="hidden" id="editVipAvatarFrame" value="">
                     </div>
 
-                    <div class="form-group">
-                        <label class="form-label">Мерцающий градиент никнейма (GPU Liquid Light Wave):</label>
-                        <select id="editVipNicknameGradient" class="form-control" onchange="updateModalLivePreview()">
-                            <option value="none">⚪ Обычный цвет имени (без перелива)</option>
-                            <option value="shimmer-gold">✨ Золотой Перламутр (Liquid Gold Wave)</option>
-                            <option value="shimmer-diamond">💎 Бриллиантовый Блеск (Crystal Diamond Sheen)</option>
-                            <option value="shimmer-celestial">🌌 Астральный Неон (Violet-Cyan Starlight)</option>
-                            <option value="shimmer-sovereign">⚜️ Розовое Золото (Rose Gold Luxe)</option>
-                            <option value="shimmer-emerald">❇️ Изумрудный Люкс (Emerald & Gold Wave)</option>
-                        </select>
+                    <div class="vip-studio-section">
+                        <label class="vip-studio-label">3. Перелив никнейма в реальном времени</label>
+                        <div class="chips-selector-row" id="vipShimmerChipsRow">
+                            <span class="choice-chip" data-vip-shimmer="none" onclick="selectVipShimmer('none')">⚪ Обычный</span>
+                            <span class="choice-chip" data-vip-shimmer="shimmer-gold" onclick="selectVipShimmer('shimmer-gold')"><span class="shimmer-gold">✨ Золотой</span></span>
+                            <span class="choice-chip" data-vip-shimmer="shimmer-diamond" onclick="selectVipShimmer('shimmer-diamond')"><span class="shimmer-diamond">💎 Алмазный</span></span>
+                            <span class="choice-chip" data-vip-shimmer="shimmer-celestial" onclick="selectVipShimmer('shimmer-celestial')"><span class="shimmer-celestial">🌌 Астральный</span></span>
+                            <span class="choice-chip" data-vip-shimmer="shimmer-sovereign" onclick="selectVipShimmer('shimmer-sovereign')"><span class="shimmer-sovereign">⚜️ Суверен</span></span>
+                            <span class="choice-chip" data-vip-shimmer="shimmer-emerald" onclick="selectVipShimmer('shimmer-emerald')"><span class="shimmer-emerald">❇️ Изумруд</span></span>
+                        </div>
+                        <input type="hidden" id="editVipNicknameGradient" value="none">
                     </div>
 
-                    <div class="form-group">
-                        <label class="form-label">Королевский VIP-значок рядом с именем:</label>
-                        <select id="editVipBadge" class="form-control" onchange="updateModalLivePreview()">
-                            <option value="none">⚪ Скрыть значок (без VIP-бейджа)</option>
-                            <option value="royal_crown">👑 Корона (Royal Crown)</option>
-                            <option value="diamond">💎 Бриллиант (Elite Diamond)</option>
-                            <option value="star">⭐ Золотая Звезда (Superstar)</option>
-                            <option value="crest">🛡️ Элитный Герб (Premier Crest)</option>
-                        </select>
+                    <div class="vip-studio-section">
+                        <label class="vip-studio-label">4. VIP-значок рядом с именем</label>
+                        <div class="chips-selector-row" id="vipBadgeChipsRow">
+                            <span class="choice-chip" data-vip-badge="none" onclick="selectVipBadge('none')">🚫 Скрыть</span>
+                            <span class="choice-chip" data-vip-badge="royal_crown" onclick="selectVipBadge('royal_crown')">👑 Корона</span>
+                            <span class="choice-chip" data-vip-badge="diamond" onclick="selectVipBadge('diamond')">💎 Бриллиант</span>
+                            <span class="choice-chip" data-vip-badge="star" onclick="selectVipBadge('star')">⭐ Звезда</span>
+                            <span class="choice-chip" data-vip-badge="crest" onclick="selectVipBadge('crest')">🛡️ Герб</span>
+                        </div>
+                        <input type="hidden" id="editVipBadge" value="royal_crown">
                     </div>
 
-                    <div class="form-group">
-                        <label for="editVipCustomTitle">Персональный VIP-титул (под ником):</label>
+                    <div class="vip-studio-section">
+                        <label for="editVipCustomTitle" class="vip-studio-label">5. Персональный VIP-титул (под ником)</label>
                         <input type="text" id="editVipCustomTitle" class="form-control" placeholder="Например: 👑 VIP Patron • Олег" maxlength="80" oninput="updateModalLivePreview()">
                     </div>
 
-                    <div class="form-group">
-                        <label for="editVipPostLineColor">🎨 Цвет акцентной линии постов в ленте:</label>
-                        <div class="vip-line-color-picker-row">
-                            <select id="editVipPostLineColor" class="form-control custom-select-input" onchange="onVipPostLineColorChange(this.value)">
-                                <option value="gold">👑 Золотой луч (Классический VIP)</option>
-                                <option value="cyan">⚡ Неоновый циан (Киберпанк)</option>
-                                <option value="crimson">🔥 Рубиновое пламя</option>
-                                <option value="emerald">🌿 Изумрудный матрикс</option>
-                                <option value="purple">🔮 Королевский аметист</option>
-                                <option value="diamond">💎 Ледяная платина</option>
-                                <option value="sunset">🌅 Закатный перламутр</option>
-                                <option value="rainbow">🌈 Радужный спектр (RGB перелив)</option>
-                                <option value="custom">🎨 Свой оттенок (выбрать из палитры)</option>
-                                <option value="none">✕ Без линии (скрыть акцент)</option>
-                            </select>
-                            <input type="color" id="editVipPostLineColorCustom" class="vip-color-swatch-picker" value="#ffd700" onchange="onVipPostLineCustomPickerChange(this.value)" oninput="onVipPostLineCustomPickerChange(this.value)" style="display: none;" title="Выбрать свой цвет линии">
+                    <div class="vip-studio-section">
+                        <label class="vip-studio-label">6. Цвет акцентной линии постов в ленте</label>
+                        <div class="vip-line-swatches-row" id="vipLineSwatchesRow">
+                            <button type="button" class="vip-line-dot-btn" data-vip-line="gold" style="background: #ffd700;" title="Золотой луч" onclick="selectVipPostLineColor('gold')"></button>
+                            <button type="button" class="vip-line-dot-btn" data-vip-line="cyan" style="background: #00f0ff;" title="Неоновый циан" onclick="selectVipPostLineColor('cyan')"></button>
+                            <button type="button" class="vip-line-dot-btn" data-vip-line="crimson" style="background: #ff2a6d;" title="Рубиновое пламя" onclick="selectVipPostLineColor('crimson')"></button>
+                            <button type="button" class="vip-line-dot-btn" data-vip-line="emerald" style="background: #05ffa1;" title="Изумрудный матрикс" onclick="selectVipPostLineColor('emerald')"></button>
+                            <button type="button" class="vip-line-dot-btn" data-vip-line="purple" style="background: #bd00ff;" title="Королевский аметист" onclick="selectVipPostLineColor('purple')"></button>
+                            <button type="button" class="vip-line-dot-btn" data-vip-line="diamond" style="background: #38bdf8;" title="Ледяная платина" onclick="selectVipPostLineColor('diamond')"></button>
+                            <button type="button" class="vip-line-dot-btn" data-vip-line="sunset" style="background: #ff7b00;" title="Закатный перламутр" onclick="selectVipPostLineColor('sunset')"></button>
+                            <button type="button" class="vip-line-dot-btn vip-line-dot-rainbow" data-vip-line="rainbow" title="Радужный спектр RGB" onclick="selectVipPostLineColor('rainbow')">🌈</button>
+                            <label class="vip-line-custom-wrap" title="Выбрать любой цвет из палитры">
+                                <input type="color" id="editVipPostLineColorCustom" class="vip-color-swatch-picker" value="#ffd700" onchange="onVipPostLineCustomPickerChange(this.value)" oninput="onVipPostLineCustomPickerChange(this.value)">
+                                <span>Свой</span>
+                            </label>
+                            <button type="button" class="choice-chip" data-vip-line="none" onclick="selectVipPostLineColor('none')">🚫 Без линии</button>
                         </div>
+                        <input type="hidden" id="editVipPostLineColor" value="gold">
                         <div class="vip-line-preview-sample" id="vipLinePreviewSample">
                             <span>Превью вида вашей публикации с выбранной линией в ленте</span>
                         </div>
@@ -1279,6 +1299,9 @@
         <!-- Кнопки действий -->
         <div class="vip-actions-box">
             <div class="vip-btn-row">
+                <button type="button" class="btn btn-vip-customize" id="btnOpenVipStudioFromModal" onclick="openVipStudioDirectly()" style="display: none;">
+                    <span>🎨 Настроить VIP-стили</span>
+                </button>
                 <button type="button" class="btn btn-vip-cta" id="btnBuyVipModal" onclick="purchaseVipStatus(30)">
                     <span>👑 Оформить VIP за 500 ₽</span>
                 </button>
@@ -1438,11 +1461,6 @@
             <button class="hud-nav-item vip-nav-btn" id="tabNavVIP" onclick="openVipModal()" title="VIP Клуб и эксклюзивное оформление">
                 <span class="hud-nav-icon"><span style="font-size: 1.15rem;">👑</span></span>
                 <span class="hud-nav-label" style="background: linear-gradient(135deg, #ffd700, #ff8c00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 700;">VIP Клуб</span>
-                <span class="hud-nav-badge vip-hud-badge">500 ₽</span>
-            </button>
-            <button type="button" class="hud-nav-sub-btn" id="tabNavVipInfo" onclick="toggleVipDetailsModal(true)" title="Подробный гид по возможностям VIP">
-                <span class="hud-nav-sub-icon">✨</span>
-                <span class="hud-nav-sub-text">О VIP-статусе</span>
             </button>
 
         </nav>
@@ -1809,7 +1827,7 @@
                         {{end}}
 
                         {{range .Posts}}
-                        <article class="post-card {{if and .User.IsVIP (ne .User.VIPTheme "none") (ne .User.VIPPostLineColor "none")}}vip-post-card{{if or (eq .User.VIPPostLineColor "gold") (eq .User.VIPPostLineColor "")}} vip-line-gold{{else if eq .User.VIPPostLineColor "cyan"}} vip-line-cyan{{else if eq .User.VIPPostLineColor "crimson"}} vip-line-crimson{{else if eq .User.VIPPostLineColor "emerald"}} vip-line-emerald{{else if eq .User.VIPPostLineColor "purple"}} vip-line-purple{{else if eq .User.VIPPostLineColor "diamond"}} vip-line-diamond{{else if eq .User.VIPPostLineColor "sunset"}} vip-line-sunset{{else if eq .User.VIPPostLineColor "rainbow"}} vip-line-rainbow{{end}}{{end}}" id="post-{{.ID}}" data-owner-id="{{.UserID}}" data-post-line="{{.User.VIPPostLineColor}}"{{if and .User.IsVIP (ne .User.VIPTheme "none") (ne .User.VIPPostLineColor "") (ne .User.VIPPostLineColor "none") (ne .User.VIPPostLineColor "gold") (ne .User.VIPPostLineColor "cyan") (ne .User.VIPPostLineColor "crimson") (ne .User.VIPPostLineColor "emerald") (ne .User.VIPPostLineColor "purple") (ne .User.VIPPostLineColor "diamond") (ne .User.VIPPostLineColor "sunset") (ne .User.VIPPostLineColor "rainbow")}} style="--vip-line-color: {{.User.VIPPostLineColor}};"{{end}}>
+                        <article class="post-card {{if and .User.IsVIP (ne .User.VIPPostLineColor "none")}}vip-post-card{{if or (eq .User.VIPPostLineColor "gold") (eq .User.VIPPostLineColor "")}} vip-line-gold{{else if eq .User.VIPPostLineColor "cyan"}} vip-line-cyan{{else if eq .User.VIPPostLineColor "crimson"}} vip-line-crimson{{else if eq .User.VIPPostLineColor "emerald"}} vip-line-emerald{{else if eq .User.VIPPostLineColor "purple"}} vip-line-purple{{else if eq .User.VIPPostLineColor "diamond"}} vip-line-diamond{{else if eq .User.VIPPostLineColor "sunset"}} vip-line-sunset{{else if eq .User.VIPPostLineColor "rainbow"}} vip-line-rainbow{{end}}{{end}}" id="post-{{.ID}}" data-owner-id="{{.UserID}}" data-post-line="{{if .User.IsVIP}}{{.User.VIPPostLineColor}}{{else}}none{{end}}">
                             <div class="post-header">
                                 <div class="author-block">
                                     <img src="{{.User.AvatarURL}}" alt="avatar" class="author-avatar cursor-pointer" onclick="openUserProfile({{.User.ID}})">
@@ -3376,7 +3394,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v7"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v8"></script>
 
 
 <!-- ==========================================
