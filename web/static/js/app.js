@@ -1956,13 +1956,29 @@ function renderCommentItemHtml(c, postOwnerId) {
     const userHandle = (c.user && c.user.username) ? c.user.username : '';
     const userId = (c.user && c.user.id) ? c.user.id : 0;
 
+    let commentVipBadgeHtml = '';
+    let commentShimmerClass = '';
+    const isCurrentCommentUser = window.IS_AUTHENTICATED && window.CURRENT_USER_ID && (userId === window.CURRENT_USER_ID);
+    const isCommentUserVip = (c.user && c.user.is_vip) || (isCurrentCommentUser && window.CURRENT_USER_IS_VIP);
+    if (isCommentUserVip) {
+        const cBadge = (c.user && c.user.vip_badge) ? c.user.vip_badge : (isCurrentCommentUser ? (window.CURRENT_USER_VIP_BADGE || 'royal_crown') : 'royal_crown');
+        if (cBadge && cBadge !== 'none') {
+            const bIcon = (typeof getVipBadgeIcon === 'function') ? getVipBadgeIcon(cBadge) : '👑';
+            commentVipBadgeHtml = `<span class="vip-badge-pill-mini" title="VIP Пользователь">${bIcon} VIP</span>`;
+        }
+        const cGradient = (c.user && c.user.vip_nickname_gradient) ? c.user.vip_nickname_gradient : (isCurrentCommentUser ? (window.CURRENT_USER_VIP_GRADIENT || 'shimmer-gold') : 'shimmer-gold');
+        if (cGradient && cGradient !== 'none') {
+            commentShimmerClass = cGradient;
+        }
+    }
+
     return `
-        <div class="comment-item" id="comment-item-${c.id}">
+        <div class="comment-item" id="comment-item-${c.id}" data-author-id="${userId}">
             <img src="${escapeHtml(userAvatar)}" alt="avatar" class="comment-avatar cursor-pointer" onclick="openUserProfile(${userId})" title="Открыть профиль ${escapeHtml(userName)}">
             <div class="comment-bubble">
                 <div class="comment-author-line">
                     <div class="comment-author-meta" id="comment-meta-${c.id}">
-                        <span class="comment-author cursor-pointer" onclick="openUserProfile(${userId})" title="Открыть профиль ${escapeHtml(userName)}">${escapeHtml(userName)}</span>
+                        <span class="comment-author cursor-pointer ${commentShimmerClass}" onclick="openUserProfile(${userId})" title="Открыть профиль ${escapeHtml(userName)}">${escapeHtml(userName)}</span>${commentVipBadgeHtml}
                         <span class="comment-time">${formatTime(c.created_at)}</span>
                         ${editedHtml}
                     </div>
@@ -2239,13 +2255,38 @@ function createPostElement(post) {
         `;
     }
 
+    let postVipBadgeHtml = '';
+    let postAuthorShimmerClass = '';
+    const isCurrentUserAuthor = (window.CURRENT_USER_ID && (post.user_id == window.CURRENT_USER_ID || (post.user && post.user.id == window.CURRENT_USER_ID)));
+    const isVipUser = (post.user && post.user.is_vip) || (isCurrentUserAuthor && window.CURRENT_USER_IS_VIP);
+    if (isVipUser) {
+        const userBadge = (post.user && post.user.vip_badge) ? post.user.vip_badge : (isCurrentUserAuthor ? (window.CURRENT_USER_VIP_BADGE || 'royal_crown') : 'royal_crown');
+        if (userBadge && userBadge !== 'none') {
+            const bIcon = (typeof getVipBadgeIcon === 'function') ? getVipBadgeIcon(userBadge) : '👑';
+            postVipBadgeHtml = `<span class="vip-badge-pill-mini" title="VIP Пользователь">${bIcon} VIP</span>`;
+        }
+        const userGradient = (post.user && post.user.vip_nickname_gradient) ? post.user.vip_nickname_gradient : (isCurrentUserAuthor ? (window.CURRENT_USER_VIP_GRADIENT || 'shimmer-gold') : 'shimmer-gold');
+        if (userGradient && userGradient !== 'none') {
+            postAuthorShimmerClass = userGradient;
+        }
+        const userTheme = (post.user && post.user.vip_theme) ? post.user.vip_theme : (isCurrentUserAuthor ? (window.CURRENT_USER_VIP_THEME || 'vip-theme-emperor') : 'vip-theme-emperor');
+        const userLineColor = (post.user && post.user.vip_post_line_color) ? post.user.vip_post_line_color : (isCurrentUserAuthor ? (window.CURRENT_USER_VIP_POST_LINE_COLOR || 'gold') : 'gold');
+        if (userTheme && userTheme !== 'none' && userLineColor !== 'none') {
+            if (typeof applyVipPostLineColor === 'function') {
+                applyVipPostLineColor(article, userLineColor);
+            } else {
+                article.classList.add('vip-post-card');
+            }
+        }
+    }
+
     article.innerHTML = `
         <div class="post-header">
             <div class="author-block">
                 <img src="${escapeHtml(authorAvatarUrl)}" alt="avatar" class="author-avatar cursor-pointer" onclick="${authorClickAction}">
                 <div class="author-meta">
                     <div class="author-name-row">
-                        <span class="author-name cursor-pointer" onclick="${authorClickAction}">${escapeHtml(authorDisplayName)}</span>
+                        <span class="author-name cursor-pointer ${postAuthorShimmerClass}" onclick="${authorClickAction}">${escapeHtml(authorDisplayName)}</span>${postVipBadgeHtml}
                         ${authorHandle ? `<span class="author-handle cursor-pointer" onclick="${authorClickAction}">${escapeHtml(authorHandle)}</span>` : ''}
                         ${channelBadgeHtml}
                     </div>
@@ -2863,8 +2904,67 @@ function renderUserProfile(data) {
     document.getElementById('heroBio').textContent = user.bio || 'Информация о пользователе пока не заполнена.';
     document.getElementById('heroAvatar').src = user.avatar_url;
 
-    // Применение персональной неоновой ауры профиля
+    // VIP Статус профиля и эксклюзивное оформление
+    const isVip = !!user.is_vip;
+    const heroVipBadge = document.getElementById('heroVipBadge');
+    const heroVipTitle = document.getElementById('heroVipTitle') || document.getElementById('heroVipCustomTitle');
+    const heroDisplayNameEl = document.getElementById('heroDisplayName');
     const heroCard = document.getElementById('profileHeroCard');
+    const profileView = document.getElementById('profileView');
+
+    const vipThemes = [
+        'vip-theme-emperor', 'vip-theme-celestial', 'vip-theme-sovereign', 'vip-theme-diamond',
+        'vip-theme-gold', 'vip-theme-matrix', 'vip-theme-synthwave', 'vip-theme-obsidian', 'vip-theme-crimson', 'vip-theme-blizzard'
+    ];
+    vipThemes.forEach(t => {
+        if (heroCard) heroCard.classList.remove(t);
+        if (profileView) profileView.classList.remove(t);
+    });
+
+    const shimmerGradients = [
+        'shimmer-gold', 'shimmer-diamond', 'shimmer-celestial', 'shimmer-sovereign', 'shimmer-emerald',
+        'shimmer-ice', 'shimmer-neon', 'shimmer-sunset'
+    ];
+    shimmerGradients.forEach(s => {
+        if (heroDisplayNameEl) heroDisplayNameEl.classList.remove(s);
+    });
+
+    if (window.CURRENT_USER_ID && user.id === window.CURRENT_USER_ID) {
+        window.CURRENT_USER_IS_VIP = isVip;
+        window.CURRENT_USER_VIP_BADGE = user.vip_badge || 'none';
+        window.CURRENT_USER_VIP_GRADIENT = user.vip_nickname_gradient || 'none';
+        window.CURRENT_USER_VIP_THEME = user.vip_theme || 'none';
+    }
+
+    if (isVip) {
+        if (heroVipBadge) {
+            if (user.vip_badge && user.vip_badge !== 'none') {
+                heroVipBadge.style.display = 'inline-flex';
+                const bIcon = (typeof getVipBadgeIcon === 'function') ? getVipBadgeIcon(user.vip_badge) : '👑';
+                heroVipBadge.innerHTML = `${bIcon} VIP`;
+            } else {
+                heroVipBadge.style.display = 'none';
+            }
+        }
+        if (user.vip_custom_title && user.vip_custom_title.trim() !== '' && heroVipTitle) {
+            heroVipTitle.textContent = user.vip_custom_title;
+            heroVipTitle.style.display = 'block';
+        } else if (heroVipTitle) {
+            heroVipTitle.style.display = 'none';
+        }
+        if (user.vip_theme && user.vip_theme !== 'none') {
+            if (heroCard) heroCard.classList.add(user.vip_theme);
+            if (profileView) profileView.classList.add(user.vip_theme);
+        }
+        if (user.vip_nickname_gradient && user.vip_nickname_gradient !== 'none') {
+            if (heroDisplayNameEl) heroDisplayNameEl.classList.add(user.vip_nickname_gradient);
+        }
+    } else {
+        if (heroVipBadge) heroVipBadge.style.display = 'none';
+        if (heroVipTitle) heroVipTitle.style.display = 'none';
+    }
+
+    // Применение персональной неоновой ауры профиля
     const userAccent = user.accent_color || '#00f0ff';
     if (heroCard) {
         heroCard.style.setProperty('--profile-accent', userAccent);
@@ -3286,30 +3386,39 @@ function renderProfileGifts(gifts) {
 
     const isOwn = (currentProfileUserData && currentProfileUserData.id === window.CURRENT_USER_ID);
     const heroBtn = document.getElementById('btnHeroSendGift');
-    if (heroBtn) {
-        heroBtn.innerHTML = `<span>${isOwn ? '🎁 Каталог артефактов' : '🎁 Подарить подарок'}</span>`;
-        heroBtn.onclick = () => {
-            if (isOwn) {
-                navigateTo('showcase');
-            } else {
-                openCurrentProfileGiftModal();
-            }
-        };
-    }
 
     if (!gifts || gifts.length === 0) {
+        if (heroBtn) heroBtn.style.display = 'none';
         grid.innerHTML = `
             <div class="gifts-empty-showcase">
                 <div class="gifts-empty-icon-wrap">🎁</div>
                 <div class="gifts-empty-title">Коллекция подарков пуста</div>
                 <div class="gifts-empty-subtitle">
                     ${isOwn 
-                        ? 'У вас пока нет полученных подарков. Активно общайтесь и делитесь контентом, чтобы друзья радовали вас артефактами!' 
+                        ? 'У вас пока нет полученных подарков. Активно общайтесь и делитесь записями в Найт-Сити, чтобы друзья радовали вас артефактами!' 
                         : 'Пользователь еще не получил подарков. Станьте первым, кто подарит цифровой артефакт!'}
+                </div>
+                <div style="margin-top: 1.25rem;">
+                    <button type="button" class="btn btn-primary" onclick="${isOwn ? 'openSendGiftModal(null, \'\', \'\')' : 'openCurrentProfileGiftModal()'}">
+                        <span>${isOwn ? '🎁 Подарить другу' : '🎁 Отправить первый подарок'}</span>
+                        <span class="btn-arrow">✨</span>
+                    </button>
                 </div>
             </div>
         `;
         return;
+    }
+
+    if (heroBtn) {
+        heroBtn.style.display = 'inline-flex';
+        heroBtn.innerHTML = `<span>${isOwn ? '🎁 Подарить другу' : '🎁 Отправить подарок'}</span>`;
+        heroBtn.onclick = () => {
+            if (isOwn) {
+                openSendGiftModal(null, '', '');
+            } else {
+                openCurrentProfileGiftModal();
+            }
+        };
     }
 
     gifts.forEach(gift => {
@@ -3857,6 +3966,71 @@ async function openEditProfileModal() {
     if (musicArtistInput) musicArtistInput.value = u.music_artist || '';
     updateModalMusicPreviewState();
 
+    // VIP Клуб кастомизация
+    const isUserVip = !!u.is_vip;
+    const lockedBox = document.getElementById('vipLockedPromoBox');
+    const unlockedBox = document.getElementById('vipUnlockedControlsBox');
+    if (lockedBox && unlockedBox) {
+        lockedBox.style.display = isUserVip ? 'none' : 'block';
+        unlockedBox.style.display = isUserVip ? 'block' : 'none';
+    }
+    const datesEl = document.getElementById('vipActiveDatesText');
+    if (datesEl) {
+        if (u.vip_until) {
+            datesEl.textContent = `Статус активен до ${formatFullDate(u.vip_until)}`;
+        } else {
+            datesEl.textContent = 'Элитный безлимитный VIP доступ активен';
+        }
+    }
+    const editVipTheme = document.getElementById('editVipTheme');
+    if (editVipTheme) editVipTheme.value = u.vip_theme || 'none';
+    const editVipFrame = document.getElementById('editVipAvatarFrame');
+    if (editVipFrame) {
+        if (u.avatar_frame && u.avatar_frame.startsWith('vip-')) {
+            editVipFrame.value = u.avatar_frame;
+        } else {
+            editVipFrame.value = '';
+        }
+    }
+    const editVipShimmer = document.getElementById('editVipNicknameGradient');
+    if (editVipShimmer) editVipShimmer.value = u.vip_nickname_gradient || 'none';
+    const editVipBadge = document.getElementById('editVipBadge');
+    if (editVipBadge) editVipBadge.value = u.vip_badge || 'royal_crown';
+    const editVipCustomTitle = document.getElementById('editVipCustomTitle');
+    if (editVipCustomTitle) editVipCustomTitle.value = u.vip_custom_title || '';
+
+    const editVipLineSelect = document.getElementById('editVipPostLineColor');
+    const editVipLineCustom = document.getElementById('editVipPostLineColorCustom');
+    const lineVal = u.vip_post_line_color || 'gold';
+    const presetLineVals = ['gold', 'cyan', 'crimson', 'emerald', 'purple', 'diamond', 'sunset', 'rainbow', 'none'];
+    if (editVipLineSelect) {
+        if (presetLineVals.includes(lineVal)) {
+            editVipLineSelect.value = lineVal;
+            if (editVipLineCustom) editVipLineCustom.style.display = 'none';
+        } else if (lineVal.startsWith('#')) {
+            editVipLineSelect.value = 'custom';
+            if (editVipLineCustom) {
+                editVipLineCustom.value = lineVal;
+                editVipLineCustom.style.display = 'block';
+            }
+        } else {
+            editVipLineSelect.value = 'gold';
+            if (editVipLineCustom) editVipLineCustom.style.display = 'none';
+        }
+    }
+    if (typeof updateVipLinePreviewSample === 'function') {
+        updateVipLinePreviewSample();
+    }
+
+    const editVipStylesSwitch = document.getElementById('editVipStylesEnabled');
+    const hasActiveStyles = (u.vip_theme && u.vip_theme !== 'none') || 
+                            (u.vip_badge && u.vip_badge !== 'none') || 
+                            (u.vip_nickname_gradient && u.vip_nickname_gradient !== 'none') ||
+                            (u.avatar_frame && u.avatar_frame.startsWith('vip-'));
+    if (editVipStylesSwitch) {
+        editVipStylesSwitch.checked = hasActiveStyles;
+    }
+
     switchCustomTab('profile');
     updateModalLivePreview();
 
@@ -3869,8 +4043,16 @@ function closeEditProfileModal() {
     if (modal) modal.style.display = 'none';
 }
 
+function onVipAvatarFrameChange(val) {
+    if (val) {
+        const frameInput = document.getElementById('editAvatarFrame');
+        if (frameInput) frameInput.value = val;
+    }
+    updateModalLivePreview();
+}
+
 function switchCustomTab(tabKey) {
-    const tabs = ['profile', 'status', 'avatar', 'theme', 'skills', 'social', 'trophy', 'music'];
+    const tabs = ['profile', 'status', 'avatar', 'theme', 'skills', 'social', 'trophy', 'music', 'vip'];
     tabs.forEach(t => {
         const btn = document.getElementById(`tabCustom${capitalize(t)}`);
         const pane = document.getElementById(`customPane${capitalize(t)}`);
@@ -4339,6 +4521,27 @@ function updateModalLivePreview() {
             prevSkills.style.display = 'none';
         }
     }
+
+    // VIP Живое превью в студии
+    const previewNameEl = document.getElementById('previewDisplayName');
+    const vipThemes = [
+        'vip-theme-emperor', 'vip-theme-celestial', 'vip-theme-sovereign', 'vip-theme-diamond',
+        'vip-theme-gold', 'vip-theme-matrix', 'vip-theme-synthwave', 'vip-theme-obsidian', 'vip-theme-crimson', 'vip-theme-blizzard'
+    ];
+    const shimmerGradients = [
+        'shimmer-gold', 'shimmer-diamond', 'shimmer-celestial', 'shimmer-sovereign', 'shimmer-emerald',
+        'shimmer-ice', 'shimmer-neon', 'shimmer-sunset'
+    ];
+    if (previewBox) {
+        vipThemes.forEach(t => previewBox.classList.remove(t));
+        const selVipTheme = document.getElementById('editVipTheme')?.value;
+        if (selVipTheme && selVipTheme !== 'none') previewBox.classList.add(selVipTheme);
+    }
+    if (previewNameEl) {
+        shimmerGradients.forEach(s => previewNameEl.classList.remove(s));
+        const selShimmer = document.getElementById('editVipNicknameGradient')?.value;
+        if (selShimmer && selShimmer !== 'none') previewNameEl.classList.add(selShimmer);
+    }
 }
 
 async function handleProfileUpdate(e) {
@@ -4364,6 +4567,22 @@ async function handleProfileUpdate(e) {
     const accentColor = (document.getElementById('editAccentColor')?.value || '#00f0ff').trim();
     const avatarFrame = (document.getElementById('editAvatarFrame')?.value || 'default').trim();
     const profileBgEffect = (document.getElementById('editProfileBgEffect')?.value || 'none').trim();
+
+    const vipTheme = (document.getElementById('editVipTheme')?.value || 'none').trim();
+    const vipBadge = (document.getElementById('editVipBadge')?.value || 'crown').trim();
+    const vipNicknameGradient = (document.getElementById('editVipNicknameGradient')?.value || 'none').trim();
+    const vipCustomTitle = (document.getElementById('editVipCustomTitle')?.value || '').trim();
+    let vipPostLineColor = (document.getElementById('editVipPostLineColor')?.value || 'gold').trim();
+    if (vipPostLineColor === 'custom') {
+        vipPostLineColor = (document.getElementById('editVipPostLineColorCustom')?.value || '#ffd700').trim();
+    }
+    const vipAvatarFrame = (document.getElementById('editVipAvatarFrame')?.value || '').trim();
+    let finalAvatarFrame = avatarFrame;
+    if (vipAvatarFrame && vipAvatarFrame.startsWith('vip-')) {
+        finalAvatarFrame = vipAvatarFrame;
+    } else if (finalAvatarFrame && finalAvatarFrame.startsWith('vip-')) {
+        finalAvatarFrame = 'default';
+    }
 
     const skillsTags = (currentSelectedSkills || []).join(',');
     const socialLinksObj = {
@@ -4398,15 +4617,19 @@ async function handleProfileUpdate(e) {
                 status_emoji: statusEmoji,
                 status_text: statusText,
                 accent_color: accentColor,
-                avatar_frame: avatarFrame,
+                avatar_frame: finalAvatarFrame,
                 profile_bg_effect: profileBgEffect,
+                vip_theme: vipTheme,
+                vip_badge: vipBadge,
+                vip_nickname_gradient: vipNicknameGradient,
+                vip_custom_title: vipCustomTitle,
+                vip_post_line_color: vipPostLineColor,
                 skills_tags: skillsTags,
                 social_links: JSON.stringify(socialLinksObj),
                 pinned_gift_id: pinnedGiftId,
                 music_url: musicUrl,
                 music_title: musicTitle,
-                music_artist: musicArtist,
-                poll_id: pollId
+                music_artist: musicArtist
             })
         });
 
@@ -4419,6 +4642,18 @@ async function handleProfileUpdate(e) {
         currentProfileUserData = updated;
         closeEditProfileModal();
         showToast('Профиль и кибер-стиль успешно сохранены! 🎨⚡', 'success');
+
+        if (window.CURRENT_USER_ID && (!currentProfileUserId || currentProfileUserId === window.CURRENT_USER_ID)) {
+            window.CURRENT_USER_IS_VIP = !!updated.is_vip;
+            window.CURRENT_USER_VIP_BADGE = updated.vip_badge;
+            window.CURRENT_USER_VIP_GRADIENT = updated.vip_nickname_gradient;
+            window.CURRENT_USER_VIP_THEME = updated.vip_theme;
+            window.CURRENT_USER_VIP_CUSTOM_TITLE = updated.vip_custom_title;
+            window.CURRENT_USER_VIP_POST_LINE_COLOR = updated.vip_post_line_color;
+            if (typeof refreshFeedVipStylesForUser === 'function') {
+                refreshFeedVipStylesForUser(window.CURRENT_USER_ID, updated);
+            }
+        }
 
         const uid = currentProfileUserId || window.CURRENT_USER_ID || 1;
         loadUserProfile(uid);
@@ -4719,8 +4954,7 @@ async function createProfilePost() {
                 image_url: imageUrl,
                 music_url: musicUrl,
                 music_title: musicTitle,
-                music_artist: musicArtist,
-                poll_id: pollId
+                music_artist: musicArtist
             })
         });
 
@@ -13987,6 +14221,359 @@ async function deleteCurrentCollection() {
         returnToCollections();
     } catch (err) {
         showToast(err.message, 'error');
+    }
+}
+
+// ==========================================
+// VIP КЛУБ: УПРАВЛЕНИЕ И ПОКУПКА СТАТУСА (500 ₽)
+// ==========================================
+function getVipBadgeIcon(badge) {
+    switch (badge) {
+        case 'frost_crown': return '❄️';
+        case 'diamond': return '💎';
+        case 'star': return '⭐';
+        case 'crest': return '🛡️';
+        case 'fire': return '🔥';
+        case 'frost': return '❄️';
+        case 'royal_crown':
+        case 'crown':
+        default: return '👑';
+    }
+}
+
+async function openVipModal() {
+    const modal = document.getElementById('vipModal');
+    if (!modal) return;
+
+    const badge = document.getElementById('vipCurrentStatusBadge');
+    const until = document.getElementById('vipActiveUntilDate');
+    const btn = document.getElementById('btnBuyVipModal');
+
+    let isVip = window.CURRENT_USER_IS_VIP || false;
+    let vipUntil = null;
+
+    if (window.CURRENT_USER_ID) {
+        try {
+            const res = await fetch(`/api/users/${window.CURRENT_USER_ID}/profile`);
+            if (res.ok) {
+                const data = await res.json();
+                if (data.user) {
+                    isVip = !!data.user.is_vip;
+                    vipUntil = data.user.vip_until;
+                    window.CURRENT_USER_IS_VIP = isVip;
+                    window.CURRENT_USER_VIP_BADGE = data.user.vip_badge;
+                    window.CURRENT_USER_VIP_GRADIENT = data.user.vip_nickname_gradient;
+                    window.CURRENT_USER_VIP_THEME = data.user.vip_theme;
+                    if (window.CURRENT_USER) {
+                        window.CURRENT_USER.is_vip = isVip;
+                        window.CURRENT_USER.vip_until = vipUntil;
+                    }
+                }
+            }
+        } catch (_) {}
+    }
+
+    if (isVip && badge && until) {
+        badge.style.display = 'inline-flex';
+        until.textContent = vipUntil ? formatFullDate(vipUntil) : 'Бессрочно';
+        if (btn) btn.innerHTML = '<span>👑 Продлить VIP на 30 дней (500 ₽)</span><span class="btn-arrow">✨</span>';
+    } else {
+        if (badge) badge.style.display = 'none';
+        if (btn) btn.innerHTML = '<span>👑 Оформить VIP за 500 ₽</span><span class="btn-arrow">✨</span>';
+    }
+
+    modal.style.display = 'flex';
+}
+
+function closeVipModal() {
+    const modal = document.getElementById('vipModal');
+    if (modal) modal.style.display = 'none';
+}
+
+function toggleVipDetailsModal(show) {
+    const modal = document.getElementById('vipDetailsModal');
+    if (!modal) return;
+    modal.style.display = show ? 'flex' : 'none';
+}
+
+function applyVipPostLineColor(card, lineColor) {
+    if (!card) return;
+    const presetLineClasses = [
+        'vip-line-gold', 'vip-line-cyan', 'vip-line-crimson', 'vip-line-emerald',
+        'vip-line-purple', 'vip-line-diamond', 'vip-line-sunset', 'vip-line-rainbow'
+    ];
+    presetLineClasses.forEach(c => card.classList.remove(c));
+    card.style.removeProperty('--vip-line-color');
+
+    if (!lineColor || lineColor === 'none') {
+        card.classList.remove('vip-post-card');
+        card.setAttribute('data-post-line', 'none');
+        return;
+    }
+
+    card.classList.add('vip-post-card');
+    card.setAttribute('data-post-line', lineColor);
+
+    const presets = ['gold', 'cyan', 'crimson', 'emerald', 'purple', 'diamond', 'sunset', 'rainbow'];
+    if (presets.includes(lineColor)) {
+        card.classList.add(`vip-line-${lineColor}`);
+    } else if (lineColor.startsWith('#') || lineColor.startsWith('rgb')) {
+        card.style.setProperty('--vip-line-color', lineColor);
+    } else {
+        card.classList.add('vip-line-gold');
+    }
+}
+
+function onVipPostLineColorChange(val) {
+    const customPicker = document.getElementById('editVipPostLineColorCustom');
+    if (customPicker) {
+        customPicker.style.display = (val === 'custom') ? 'block' : 'none';
+    }
+    updateVipLinePreviewSample();
+}
+
+function onVipPostLineCustomPickerChange(hex) {
+    updateVipLinePreviewSample();
+}
+
+function updateVipLinePreviewSample() {
+    const sample = document.getElementById('vipLinePreviewSample');
+    const sel = document.getElementById('editVipPostLineColor');
+    const custom = document.getElementById('editVipPostLineColorCustom');
+    if (!sample || !sel) return;
+
+    const val = sel.value;
+    const colorMap = {
+        gold: '#ffd700',
+        cyan: '#00f0ff',
+        crimson: '#ff2a6d',
+        emerald: '#05ffa1',
+        purple: '#bd00ff',
+        diamond: '#38bdf8',
+        sunset: '#ff7b00',
+        rainbow: 'linear-gradient(to bottom, #ff007f, #bd00ff, #00f0ff, #05ffa1, #ffd700)'
+    };
+
+    sample.style.borderImage = 'none';
+    if (val === 'none') {
+        sample.style.borderLeft = '1px solid rgba(255, 255, 255, 0.06)';
+        sample.style.background = 'rgba(15, 23, 42, 0.65)';
+    } else if (val === 'rainbow') {
+        sample.style.borderLeft = '3.5px solid #00f0ff';
+        sample.style.borderImage = 'linear-gradient(to bottom, #ff007f, #bd00ff, #00f0ff, #05ffa1, #ffd700) 1 100%';
+        sample.style.background = 'linear-gradient(90deg, rgba(0, 240, 255, 0.07) 0%, rgba(15, 23, 42, 0.65) 140px)';
+    } else if (val === 'custom' && custom) {
+        sample.style.borderLeft = `3.5px solid ${custom.value}`;
+        sample.style.background = `linear-gradient(90deg, color-mix(in srgb, ${custom.value} 10%, transparent) 0%, rgba(15, 23, 42, 0.65) 140px)`;
+    } else {
+        const hex = colorMap[val] || '#ffd700';
+        sample.style.borderLeft = `3.5px solid ${hex}`;
+        sample.style.background = `linear-gradient(90deg, color-mix(in srgb, ${hex} 10%, transparent) 0%, rgba(15, 23, 42, 0.65) 140px)`;
+    }
+}
+
+function toggleVipStylesEnabled(enabled) {
+    const editVipTheme = document.getElementById('editVipTheme');
+    const editVipFrame = document.getElementById('editVipAvatarFrame');
+    const editVipShimmer = document.getElementById('editVipNicknameGradient');
+    const editVipBadge = document.getElementById('editVipBadge');
+    const editVipCustomTitle = document.getElementById('editVipCustomTitle');
+    const normalAvatarFrame = document.getElementById('editAvatarFrame');
+    const editVipLineSelect = document.getElementById('editVipPostLineColor');
+    const editVipLineCustom = document.getElementById('editVipPostLineColorCustom');
+
+    if (!enabled) {
+        if (editVipTheme) editVipTheme.value = 'none';
+        if (editVipFrame) editVipFrame.value = '';
+        if (editVipShimmer) editVipShimmer.value = 'none';
+        if (editVipBadge) editVipBadge.value = 'none';
+        if (editVipCustomTitle) editVipCustomTitle.value = '';
+        if (editVipLineSelect) editVipLineSelect.value = 'none';
+        if (editVipLineCustom) editVipLineCustom.style.display = 'none';
+        if (normalAvatarFrame && normalAvatarFrame.value.startsWith('vip-')) {
+            normalAvatarFrame.value = 'default';
+        }
+        showToast('Все VIP-стили отключены для вашего профиля', 'info');
+    } else {
+        if (editVipTheme && editVipTheme.value === 'none') editVipTheme.value = 'vip-theme-emperor';
+        if (editVipFrame && !editVipFrame.value) editVipFrame.value = 'vip-royal-crown';
+        if (editVipShimmer && editVipShimmer.value === 'none') editVipShimmer.value = 'shimmer-gold';
+        if (editVipBadge && editVipBadge.value === 'none') editVipBadge.value = 'royal_crown';
+        if (editVipLineSelect && editVipLineSelect.value === 'none') editVipLineSelect.value = 'gold';
+        if (normalAvatarFrame && normalAvatarFrame.value === 'default') {
+            normalAvatarFrame.value = 'vip-royal-crown';
+        }
+        showToast('VIP-оформление включено', 'success');
+    }
+    updateVipLinePreviewSample();
+    updateModalLivePreview();
+}
+
+function disableAllVipStyles() {
+    const editVipStylesSwitch = document.getElementById('editVipStylesEnabled');
+    if (editVipStylesSwitch) editVipStylesSwitch.checked = false;
+    toggleVipStylesEnabled(false);
+}
+
+function resetVipStylesToDefault() {
+    const editVipStylesSwitch = document.getElementById('editVipStylesEnabled');
+    if (editVipStylesSwitch) editVipStylesSwitch.checked = true;
+    toggleVipStylesEnabled(true);
+}
+
+function refreshFeedVipStylesForUser(userId, userObj) {
+    if (!userId) return;
+    const isVip = !!(userObj && userObj.is_vip);
+    const badge = (userObj && userObj.vip_badge) ? userObj.vip_badge : 'none';
+    const gradient = (userObj && userObj.vip_nickname_gradient) ? userObj.vip_nickname_gradient : 'none';
+    const theme = (userObj && userObj.vip_theme) ? userObj.vip_theme : 'none';
+    const lineColor = (userObj && userObj.vip_post_line_color) ? userObj.vip_post_line_color : 'gold';
+
+    const vipThemesList = [
+        'vip-theme-emperor', 'vip-theme-celestial', 'vip-theme-sovereign', 'vip-theme-diamond',
+        'vip-theme-gold', 'vip-theme-matrix', 'vip-theme-synthwave', 'vip-theme-obsidian', 'vip-theme-crimson', 'vip-theme-blizzard'
+    ];
+    const shimmerList = [
+        'shimmer-gold', 'shimmer-diamond', 'shimmer-celestial', 'shimmer-sovereign', 'shimmer-emerald',
+        'shimmer-ice', 'shimmer-neon', 'shimmer-sunset'
+    ];
+
+    // 1. Обновляем посты автора в ленте
+    const postCards = document.querySelectorAll(`.post-card[data-owner-id="${userId}"]`);
+    postCards.forEach(card => {
+        vipThemesList.forEach(t => card.classList.remove(t));
+        if (isVip && theme && theme !== 'none' && lineColor !== 'none') {
+            applyVipPostLineColor(card, lineColor);
+        } else {
+            applyVipPostLineColor(card, 'none');
+        }
+
+        const authorName = card.querySelector('.author-name');
+        if (authorName) {
+            shimmerList.forEach(s => authorName.classList.remove(s));
+            if (isVip && gradient && gradient !== 'none') {
+                authorName.classList.add(gradient);
+            }
+        }
+
+        const nameRow = card.querySelector('.author-name-row');
+        if (nameRow) {
+            const existingPill = nameRow.querySelector('.vip-badge-pill-mini');
+            if (isVip && badge && badge !== 'none') {
+                const bIcon = getVipBadgeIcon(badge);
+                if (existingPill) {
+                    existingPill.innerHTML = `${bIcon} VIP`;
+                    existingPill.style.display = 'inline-flex';
+                } else if (authorName) {
+                    const pill = document.createElement('span');
+                    pill.className = 'vip-badge-pill-mini';
+                    pill.title = 'VIP Пользователь';
+                    pill.innerHTML = `${bIcon} VIP`;
+                    authorName.after(pill);
+                }
+            } else if (existingPill) {
+                existingPill.remove();
+            }
+        }
+    });
+
+    // 2. Обновляем комментарии автора
+    const commentItems = document.querySelectorAll(`.comment-item[data-author-id="${userId}"]`);
+    commentItems.forEach(item => {
+        const commentAuthor = item.querySelector('.comment-author');
+        if (commentAuthor) {
+            shimmerList.forEach(s => commentAuthor.classList.remove(s));
+            if (isVip && gradient && gradient !== 'none') {
+                commentAuthor.classList.add(gradient);
+            }
+        }
+
+        const metaRow = item.querySelector('.comment-author-meta');
+        if (metaRow) {
+            const existingPill = metaRow.querySelector('.vip-badge-pill-mini');
+            if (isVip && badge && badge !== 'none') {
+                const bIcon = getVipBadgeIcon(badge);
+                if (existingPill) {
+                    existingPill.innerHTML = `${bIcon} VIP`;
+                    existingPill.style.display = 'inline-flex';
+                } else if (commentAuthor) {
+                    const pill = document.createElement('span');
+                    pill.className = 'vip-badge-pill-mini';
+                    pill.title = 'VIP Пользователь';
+                    pill.innerHTML = `${bIcon} VIP`;
+                    commentAuthor.after(pill);
+                }
+            } else if (existingPill) {
+                existingPill.remove();
+            }
+        }
+    });
+}
+
+async function purchaseVipStatus(days = 30) {
+    if (!window.IS_AUTHENTICATED || !window.CURRENT_USER_ID) {
+        showToast('Пожалуйста, войдите в аккаунт для оформления VIP', 'info');
+        openAuthModal('login');
+        return;
+    }
+
+    const btn = document.getElementById('btnBuyVipModal');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Оформление VIP...</span>';
+    }
+
+    try {
+        const res = await fetch('/api/users/vip/purchase', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ days: days, amount: 500 })
+        });
+
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || 'Ошибка активации VIP статуса');
+        }
+
+        const data = await res.json();
+        showToast('👑 Поздравляем! VIP статус успешно активирован на 30 дней! ✨', 'success');
+
+        window.CURRENT_USER_IS_VIP = true;
+        if (!window.CURRENT_USER_VIP_BADGE || window.CURRENT_USER_VIP_BADGE === 'none') {
+            window.CURRENT_USER_VIP_BADGE = 'royal_crown';
+        }
+        if (!window.CURRENT_USER_VIP_GRADIENT || window.CURRENT_USER_VIP_GRADIENT === 'none') {
+            window.CURRENT_USER_VIP_GRADIENT = 'shimmer-gold';
+        }
+        if (!window.CURRENT_USER_VIP_THEME || window.CURRENT_USER_VIP_THEME === 'none') {
+            window.CURRENT_USER_VIP_THEME = 'vip-theme-emperor';
+        }
+
+        if (window.CURRENT_USER) {
+            window.CURRENT_USER.is_vip = true;
+            window.CURRENT_USER.vip_until = data.vip_until;
+            window.CURRENT_USER.vip_badge = window.CURRENT_USER_VIP_BADGE;
+            window.CURRENT_USER.vip_nickname_gradient = window.CURRENT_USER_VIP_GRADIENT;
+            window.CURRENT_USER.vip_theme = window.CURRENT_USER_VIP_THEME;
+        }
+
+        refreshFeedVipStylesForUser(window.CURRENT_USER_ID, {
+            is_vip: true,
+            vip_badge: window.CURRENT_USER_VIP_BADGE,
+            vip_nickname_gradient: window.CURRENT_USER_VIP_GRADIENT,
+            vip_theme: window.CURRENT_USER_VIP_THEME
+        });
+
+        closeVipModal();
+
+        // Если сейчас открыт профиль текущего пользователя — перезагружаем его
+        if (currentProfileUserId === window.CURRENT_USER_ID) {
+            loadUserProfile(window.CURRENT_USER_ID);
+        }
+    } catch (e) {
+        showToast(e.message, 'error');
+    } finally {
+        if (btn) btn.disabled = false;
     }
 }
 

@@ -145,8 +145,26 @@ func migrate(db *sql.DB) error {
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS skills_tags TEXT DEFAULT '';
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS social_links TEXT DEFAULT '';
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS pinned_gift_id INT DEFAULT 0;
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS is_vip BOOLEAN NOT NULL DEFAULT FALSE;
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_until TIMESTAMP WITH TIME ZONE;
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_theme VARCHAR(50) DEFAULT 'vip-gold';
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_badge VARCHAR(50) DEFAULT 'crown';
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_nickname_gradient VARCHAR(50) DEFAULT 'shimmer-gold';
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_custom_title VARCHAR(100) DEFAULT '';
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_post_line_color VARCHAR(50) DEFAULT 'gold';
 	ALTER TABLE users ALTER COLUMN status_emoji TYPE VARCHAR(100);
 	ALTER TABLE users ALTER COLUMN avatar_frame TYPE VARCHAR(255);
+
+	-- Таблица истории покупок VIP-статуса (500 рублей)
+	CREATE TABLE IF NOT EXISTS vip_purchases (
+		id SERIAL PRIMARY KEY,
+		user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		amount NUMERIC(10, 2) NOT NULL DEFAULT 500.00,
+		currency VARCHAR(10) NOT NULL DEFAULT 'RUB',
+		duration_days INT NOT NULL DEFAULT 30,
+		created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+	);
+	CREATE INDEX IF NOT EXISTS idx_vip_purchases_user ON vip_purchases(user_id);
 
 	CREATE TABLE IF NOT EXISTS sessions (
 		token VARCHAR(64) PRIMARY KEY,
@@ -728,6 +746,35 @@ func seed(db *sql.DB) error {
 			WHERE LOWER(username) = 'itakwa' AND (display_name LIKE '%Олег%' OR display_name = 'itakwa' OR custom_rank = '')
 		`)
 	}
+
+	// У ИТАВКЫ СРАЗУ СДЕЛАЙ ВИП СТАТУС (с ее эксклюзивным Identity V оформлением)
+	_, _ = db.Exec(`
+		UPDATE users SET
+			is_vip = TRUE,
+			vip_theme = 'vip-blizzard',
+			vip_badge = 'frost_crown',
+			vip_nickname_gradient = 'shimmer-ice',
+			vip_custom_title = '👑 Ледяная Королева • VIP Patron',
+			vip_post_line_color = 'diamond',
+			avatar_frame = 'vip-frost-crown',
+			profile_bg_effect = 'arctic-blizzard',
+			vip_until = NOW() + INTERVAL '3650 days'
+		WHERE LOWER(username) IN ('itakwa', 'ithaqua', 'итаква');
+	`)
+
+	// У ОЛЕГА (основной тестовый аккаунт) ТОЖЕ АКТИВНЫЙ ВИП СТАТУС С НОВЫМ КОРОЛЕВСКИМ ДИЗАЙНОМ
+	_, _ = db.Exec(`
+		UPDATE users SET
+			is_vip = TRUE,
+			vip_theme = CASE WHEN vip_theme = '' OR vip_theme = 'vip-gold' THEN 'vip-theme-emperor' ELSE vip_theme END,
+			vip_badge = CASE WHEN vip_badge = '' OR vip_badge = 'crown' THEN 'royal_crown' ELSE vip_badge END,
+			vip_nickname_gradient = CASE WHEN vip_nickname_gradient = '' THEN 'shimmer-gold' ELSE vip_nickname_gradient END,
+			vip_custom_title = CASE WHEN vip_custom_title = '' THEN '👑 VIP Patron • Олег' ELSE vip_custom_title END,
+			vip_post_line_color = CASE WHEN vip_post_line_color = '' OR vip_post_line_color IS NULL THEN 'gold' ELSE vip_post_line_color END,
+			avatar_frame = CASE WHEN avatar_frame = '' OR avatar_frame = 'default' THEN 'vip-royal-crown' ELSE avatar_frame END,
+			vip_until = NOW() + INTERVAL '3650 days'
+		WHERE LOWER(username) IN ('oleg', 'admin');
+	`)
 
 	if count > 0 {
 		return nil // Already seeded

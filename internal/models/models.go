@@ -51,6 +51,14 @@ type User struct {
 	ExperiencePoints int    `json:"experience_points"`
 	AccountLevel     int    `json:"account_level"`
 	LevelTitle       string `json:"level_title,omitempty"`
+
+	IsVIP               bool       `json:"is_vip"`
+	VIPUntil            *time.Time `json:"vip_until,omitempty"`
+	VIPTheme            string     `json:"vip_theme"`
+	VIPBadge            string     `json:"vip_badge"`
+	VIPNicknameGradient string     `json:"vip_nickname_gradient"`
+	VIPCustomTitle      string     `json:"vip_custom_title"`
+	VIPPostLineColor    string     `json:"vip_post_line_color"`
 }
 
 type Gift struct {
@@ -215,6 +223,22 @@ type UpdateProfileRequest struct {
 	MusicURL     string `json:"music_url"`
 	MusicTitle   string `json:"music_title"`
 	MusicArtist  string `json:"music_artist"`
+
+	VIPTheme            string `json:"vip_theme"`
+	VIPBadge            string `json:"vip_badge"`
+	VIPNicknameGradient string `json:"vip_nickname_gradient"`
+	VIPCustomTitle      string `json:"vip_custom_title"`
+	VIPPostLineColor    string `json:"vip_post_line_color"`
+}
+
+type VIPPurchaseRequest struct {
+	Days int `json:"days"`
+}
+
+type VIPPurchaseResponse struct {
+	Success bool  `json:"success"`
+	Message string `json:"message"`
+	User    *User  `json:"user,omitempty"`
 }
 
 type Comment struct {
