@@ -42,6 +42,11 @@
     --radius-pill: 9999px;
     
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+    /* Motion & Spring Easing Tokens */
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
     
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
     --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 1px rgba(0, 240, 255, 0.2);
@@ -12932,6 +12937,288 @@ input:checked + .toggle-slider:before {
 
 .post-card.vip-post-card:not(.vip-line-rainbow) {
     border-image: none !important;
+}
+
+/* ==========================================================================
+   СИСТЕМА ПЛАВНЫХ АНИМАЦИЙ, ПЕРЕХОДОВ И МИКРО-ВЗАИМОДЕЙСТВИЙ (60 FPS GPU)
+   ========================================================================== */
+html {
+    scroll-behavior: smooth;
+}
+
+@keyframes gsViewEnter {
+    0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.995);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes gsOverlayFadeIn {
+    0% {
+        opacity: 0;
+        backdrop-filter: blur(0px);
+    }
+    100% {
+        opacity: 1;
+        backdrop-filter: blur(8px);
+    }
+}
+
+@keyframes gsModalPopIn {
+    0% {
+        opacity: 0;
+        transform: translateY(16px) scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes gsDropdownReveal {
+    0% {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes gsCardReveal {
+    0% {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes gsHeartPop {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.36); }
+    65% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+}
+
+@keyframes gsMessageIn {
+    0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes gsToastIn {
+    0% {
+        opacity: 0;
+        transform: translateX(24px) scale(0.94);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes gsStoryRingPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.35);
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(0, 240, 255, 0);
+    }
+}
+
+/* Плавное появление активных экранов/вкладок */
+.gs-view-enter {
+    animation: gsViewEnter 0.36s var(--ease-out-expo) both;
+}
+
+/* Плавные модальные окна */
+.modal-overlay {
+    animation: gsOverlayFadeIn 0.24s var(--ease-smooth) both;
+}
+
+.modal-overlay .modal-card {
+    animation: gsModalPopIn 0.32s var(--ease-out-expo) both;
+    will-change: transform, opacity;
+}
+
+/* Выпадающие меню */
+.post-dropdown-menu,
+.profile-options-menu,
+#profileOptionsMenu,
+#channelOptionsMenu {
+    transform-origin: top right;
+    animation: gsDropdownReveal 0.2s var(--ease-out-expo) both;
+}
+
+/* Тактильная отзывчивость кнопок и чипов */
+.btn,
+.choice-chip,
+.feed-tab-btn,
+.filter-tab-btn {
+    transition: transform 0.18s var(--ease-out-expo),
+                background-color 0.22s ease,
+                border-color 0.22s ease,
+                box-shadow 0.22s ease,
+                color 0.2s ease,
+                opacity 0.2s ease;
+}
+
+.btn:active,
+.choice-chip:active,
+.hud-nav-item:active {
+    transform: scale(0.97) !important;
+}
+
+/* Боковое меню HUD */
+.hud-nav-item {
+    transition: transform 0.22s var(--ease-out-expo),
+                background 0.22s ease,
+                border-color 0.22s ease,
+                box-shadow 0.22s ease,
+                color 0.2s ease;
+}
+
+.hud-nav-item:hover {
+    transform: translateX(4px);
+}
+
+.hud-nav-item .hud-nav-icon {
+    transition: transform 0.24s var(--ease-spring);
+}
+
+.hud-nav-item:hover .hud-nav-icon {
+    transform: scale(1.12);
+}
+
+/* Карточки постов в ленте и скролл-появление */
+.post-card {
+    transition: transform 0.26s var(--ease-out-expo),
+                border-color 0.25s ease,
+                box-shadow 0.28s ease,
+                background-color 0.25s ease;
+    animation: gsCardReveal 0.38s var(--ease-out-expo) both;
+}
+
+.post-card:hover {
+    transform: translateY(-2px);
+}
+
+.post-card.gs-reveal-pending {
+    opacity: 0;
+    transform: translateY(16px);
+}
+
+.post-card.gs-reveal-visible {
+    animation: gsCardReveal 0.42s var(--ease-out-expo) both;
+}
+
+/* Плавное увеличение медиа-картинок в постах */
+.post-image-wrap img,
+.post-media img,
+.post-card .post-image {
+    transition: transform 0.38s var(--ease-out-expo), filter 0.3s ease;
+}
+
+.post-image-wrap:hover img,
+.post-media:hover img,
+.post-card .post-image:hover {
+    transform: scale(1.015);
+}
+
+/* Анимация лайка */
+.like-btn {
+    transition: transform 0.2s var(--ease-spring), color 0.2s ease, background 0.2s ease;
+}
+
+.like-btn:hover {
+    transform: scale(1.06);
+}
+
+.like-btn.liked .like-icon,
+.like-btn.liked svg,
+.like-btn.liked {
+    animation: gsHeartPop 0.38s var(--ease-spring);
+}
+
+/* Истории */
+.story-circle-item,
+.story-ring-btn {
+    transition: transform 0.25s var(--ease-spring), filter 0.22s ease;
+}
+
+.story-circle-item:hover,
+.story-ring-btn:hover {
+    transform: translateY(-2px) scale(1.05);
+}
+
+.story-avatar-ring.unseen {
+    animation: gsStoryRingPulse 2.4s infinite ease-in-out;
+}
+
+/* Карточки подборок, подарков, достижений и уведомлений */
+.collection-card,
+.gift-card,
+.achievement-card,
+.channel-card,
+.notification-item,
+.federation-node-card {
+    transition: transform 0.26s var(--ease-out-expo),
+                border-color 0.24s ease,
+                box-shadow 0.26s ease,
+                background-color 0.22s ease;
+}
+
+.collection-card:hover,
+.gift-card:hover,
+.achievement-card:hover,
+.channel-card:hover,
+.federation-node-card:hover {
+    transform: translateY(-3px);
+}
+
+.notification-item:hover {
+    transform: translateX(3px);
+}
+
+/* Сообщения в чате */
+.message-bubble,
+.chat-message-row,
+.dm-message-item {
+    animation: gsMessageIn 0.24s var(--ease-out-expo) both;
+}
+
+/* Тосты */
+.toast,
+.toast-item {
+    animation: gsToastIn 0.3s var(--ease-out-expo) both;
+}
+
+/* Переключатель табов в профиле и студии */
+.custom-pane {
+    animation: gsViewEnter 0.26s var(--ease-out-expo) both;
+}
+
+/* Уважение системной настройки снижения движения */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 

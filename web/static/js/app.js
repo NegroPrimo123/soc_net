@@ -2688,7 +2688,7 @@ function navigateTo(view, userId = null) {
         const el = document.getElementById(`${v}View`);
         if (el) {
             el.style.display = 'none';
-            el.classList.remove('active');
+            el.classList.remove('active', 'gs-view-enter');
         }
     });
 
@@ -2770,6 +2770,15 @@ function navigateTo(view, userId = null) {
     } else if (view === 'collection') {
         const el = document.getElementById('collectionView');
         if (el) { el.style.display = 'block'; el.classList.add('active'); }
+    }
+
+    const activeViewEl = ['#feedView', '#profileView', '#showcaseView', '#messagesView', '#channelsView', '#channelMessagesView', '#achievementsView', '#socialGraphView', '#federationView', '#collectionView']
+        .map(sel => document.querySelector(sel))
+        .find(el => el && el.classList.contains('active'));
+    if (activeViewEl) {
+        activeViewEl.classList.remove('gs-view-enter');
+        void activeViewEl.offsetWidth;
+        activeViewEl.classList.add('gs-view-enter');
     }
 
     if (view === 'profile') {
@@ -14656,5 +14665,28 @@ document.addEventListener('DOMContentLoaded', () => {
             applyVipPostLineColor(card, line);
         }
     });
+
+    // Плавное поочерёдное появление карточек при прокрутке
+    if ('IntersectionObserver' in window) {
+        const revealObserver = new IntersectionObserver((entries, obs) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.remove('gs-reveal-pending');
+                    entry.target.classList.add('gs-reveal-visible');
+                    obs.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.06, rootMargin: '0px 0px -20px 0px' });
+
+        document.querySelectorAll('.post-card').forEach((card, idx) => {
+            const rect = card.getBoundingClientRect();
+            if (rect.top > window.innerHeight * 1.05) {
+                card.classList.add('gs-reveal-pending');
+                revealObserver.observe(card);
+            } else {
+                card.style.animationDelay = `${Math.min(idx * 45, 250)}ms`;
+            }
+        });
+    }
 });
 
