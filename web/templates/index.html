@@ -4,13 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v9">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v10">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
 </head>
 <body data-theme="cyberpunk">
+
+<!-- Кибер-индикатор прогресса прокрутки -->
+<div id="gsScrollProgressBar" class="gs-scroll-progress-bar"></div>
+<!-- Плавающая кнопка плавного возврата наверх -->
+<button type="button" id="gsScrollTopBtn" class="gs-scroll-top-btn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Наверх">↑</button>
 
 <!-- Toast всплывающие уведомления -->
 <div id="toastContainer" class="toast-container"></div>
@@ -3394,7 +3399,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v9"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v10"></script>
 
 
 <!-- ==========================================

@@ -14688,5 +14688,49 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // Индикатор прогресса чтения и кнопка "Наверх" (60fps rAF)
+    const progressBar = document.getElementById('gsScrollProgressBar');
+    const scrollTopBtn = document.getElementById('gsScrollTopBtn');
+    let scrollTicking = false;
+    window.addEventListener('scroll', () => {
+        if (!scrollTicking) {
+            window.requestAnimationFrame(() => {
+                const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+                const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                if (progressBar && docHeight > 0) {
+                    const ratio = Math.min(Math.max(scrollTop / docHeight, 0), 1);
+                    progressBar.style.transform = `scaleX(${ratio})`;
+                }
+                if (scrollTopBtn) {
+                    scrollTopBtn.classList.toggle('visible', scrollTop > 380);
+                }
+                scrollTicking = false;
+            });
+            scrollTicking = true;
+        }
+    }, { passive: true });
+
+    // Динамический курсорный Spotlight-блик на карточках
+    document.addEventListener('mousemove', (e) => {
+        const card = e.target.closest('.post-card, .gift-card, .achievement-card, .collection-card, .vip-perk-card, .federation-node-card');
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    }, { passive: true });
+
+    // Эффект волны (Ripple) при клике по основным кнопкам
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-primary, .btn-vip-cta, .btn-vip-customize, .btn-hud-post');
+        if (!btn) return;
+        const rect = btn.getBoundingClientRect();
+        const wave = document.createElement('span');
+        wave.className = 'gs-ripple-wave';
+        wave.style.left = `${e.clientX - rect.left}px`;
+        wave.style.top = `${e.clientY - rect.top}px`;
+        btn.appendChild(wave);
+        setTimeout(() => wave.remove(), 600);
+    });
 });
 

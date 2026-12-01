@@ -13211,6 +13211,188 @@ html {
     animation: gsViewEnter 0.26s var(--ease-out-expo) both;
 }
 
+/* ==========================================================================
+   ДОПОЛНИТЕЛЬНЫЕ ИНТЕРАКТИВНЫЕ ЭФФЕКТЫ: ПРОГРЕСС-БАР, SPOTLIGHT, RIPPLE, КАСКАД
+   ========================================================================== */
+
+/* Верхняя полоса прогресса чтения */
+.gs-scroll-progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2.5px;
+    background: linear-gradient(90deg, #00f0ff, #38bdf8, #a855f7, #ff007f);
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.75);
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 0.08s linear;
+    z-index: 99999;
+    pointer-events: none;
+}
+
+/* Плавающая кнопка "Наверх" */
+.gs-scroll-top-btn {
+    position: fixed;
+    right: 26px;
+    bottom: 26px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    background: rgba(12, 16, 26, 0.85);
+    backdrop-filter: blur(12px);
+    color: #00f0ff;
+    font-size: 1.2rem;
+    font-weight: 800;
+    cursor: pointer;
+    z-index: 9500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45), 0 0 14px rgba(0, 240, 255, 0.2);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(18px) scale(0.82);
+    transition: opacity 0.28s var(--ease-out-expo),
+                transform 0.34s var(--ease-spring),
+                box-shadow 0.22s ease,
+                background-color 0.22s ease;
+}
+
+.gs-scroll-top-btn.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+.gs-scroll-top-btn:hover {
+    background: rgba(0, 240, 255, 0.16);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(0, 240, 255, 0.45);
+    transform: translateY(-3px) scale(1.06);
+}
+
+/* Динамический курсорный Spotlight-блик на карточках */
+.post-card,
+.gift-card,
+.achievement-card,
+.collection-card,
+.vip-perk-card,
+.federation-node-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.post-card::after,
+.gift-card::after,
+.achievement-card::after,
+.collection-card::after,
+.vip-perk-card::after,
+.federation-node-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 240, 255, 0.075), transparent 65%);
+    transition: opacity 0.3s ease;
+    z-index: 0;
+}
+
+.post-card:hover::after,
+.gift-card:hover::after,
+.achievement-card:hover::after,
+.collection-card:hover::after,
+.vip-perk-card:hover::after,
+.federation-node-card:hover::after {
+    opacity: 1;
+}
+
+/* Волна-клик (Ripple) для кнопок */
+.btn-primary,
+.btn-vip-cta,
+.btn-vip-customize,
+.btn-hud-post {
+    position: relative;
+    overflow: hidden;
+}
+
+@keyframes gsRippleWave {
+    0% {
+        transform: translate(-50%, -50%) scale(0);
+        opacity: 0.5;
+    }
+    100% {
+        transform: translate(-50%, -50%) scale(3.2);
+        opacity: 0;
+    }
+}
+
+.gs-ripple-wave {
+    position: absolute;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 70%);
+    pointer-events: none;
+    animation: gsRippleWave 0.55s var(--ease-out-expo) forwards;
+    z-index: 2;
+}
+
+/* Плавный каскад (Stagger) для сеток карточек */
+.achievement-card,
+.gift-card,
+.collection-card,
+.channel-card,
+.vip-perk-card,
+.vip-visual-card {
+    animation: gsCardReveal 0.38s var(--ease-out-expo) both;
+}
+
+.achievement-card:nth-child(1), .gift-card:nth-child(1), .collection-card:nth-child(1), .channel-card:nth-child(1), .vip-perk-card:nth-child(1), .vip-visual-card:nth-child(1) { animation-delay: 25ms; }
+.achievement-card:nth-child(2), .gift-card:nth-child(2), .collection-card:nth-child(2), .channel-card:nth-child(2), .vip-perk-card:nth-child(2), .vip-visual-card:nth-child(2) { animation-delay: 55ms; }
+.achievement-card:nth-child(3), .gift-card:nth-child(3), .collection-card:nth-child(3), .channel-card:nth-child(3), .vip-perk-card:nth-child(3), .vip-visual-card:nth-child(3) { animation-delay: 85ms; }
+.achievement-card:nth-child(4), .gift-card:nth-child(4), .collection-card:nth-child(4), .channel-card:nth-child(4), .vip-perk-card:nth-child(4), .vip-visual-card:nth-child(4) { animation-delay: 115ms; }
+.achievement-card:nth-child(5), .gift-card:nth-child(5), .collection-card:nth-child(5), .channel-card:nth-child(5), .vip-perk-card:nth-child(5), .vip-visual-card:nth-child(5) { animation-delay: 145ms; }
+.achievement-card:nth-child(6), .gift-card:nth-child(6), .collection-card:nth-child(6), .channel-card:nth-child(6), .vip-perk-card:nth-child(6), .vip-visual-card:nth-child(6) { animation-delay: 175ms; }
+.achievement-card:nth-child(n+7), .gift-card:nth-child(n+7), .collection-card:nth-child(n+7), .channel-card:nth-child(n+7) { animation-delay: 205ms; }
+
+/* Колокольчик уведомлений и живые индикаторы */
+@keyframes gsBellWiggle {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(14deg); }
+    40% { transform: rotate(-12deg); }
+    60% { transform: rotate(8deg); }
+    80% { transform: rotate(-5deg); }
+}
+
+.header-icon-btn:hover svg,
+.header-icon-btn:hover img,
+#notifBellBtn:hover {
+    animation: gsBellWiggle 0.55s ease-in-out;
+}
+
+/* Плавное заполнение прогресс-баров (опросы, XP, достижения) */
+.poll-option-bar,
+.poll-progress-fill,
+.achievement-progress-fill,
+.xp-progress-fill {
+    transition: width 0.65s var(--ease-out-expo) !important;
+}
+
+/* Плавное открытие блока комментариев */
+.comments-section {
+    animation: gsViewEnter 0.28s var(--ease-out-expo) both;
+}
+
+/* Плавный фокус полей ввода и поиска */
+input.form-control,
+textarea.form-control,
+#headerSearchInput {
+    transition: border-color 0.22s ease, box-shadow 0.25s ease, background-color 0.22s ease, width 0.3s var(--ease-out-expo);
+}
+
 /* Уважение системной настройки снижения движения */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
