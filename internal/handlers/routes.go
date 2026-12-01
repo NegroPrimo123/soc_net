@@ -121,6 +121,9 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("GET /api/user/channel-conversations", h.GetUserChannelConversations)
 	mux.HandleFunc("GET /api/channels/{id}/messages", h.GetChannelMessages)
 	mux.HandleFunc("POST /api/channels/{id}/messages", h.SendChannelMessage)
+	mux.HandleFunc("GET /api/channels/{id}/bans", h.GetChannelBans)
+	mux.HandleFunc("POST /api/channels/{id}/ban", h.BanChannelUser)
+	mux.HandleFunc("DELETE /api/channels/{id}/ban/{userId}", h.UnbanChannelUser)
 
 	// Polls & Voting API (Опросы и голосования)
 	mux.HandleFunc("POST /api/polls", h.CreatePoll)

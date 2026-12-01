@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v14">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v15">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
@@ -2371,12 +2371,12 @@
                         </div>
                     </div>
 
-                    <!-- Pinterest-Style Masonry Grid -->
+                    <!-- Сетка карточек подборки -->
                     <div class="collection-pins-header">
                         <h3>📌 Сохраненные публикации</h3>
                     </div>
                     <div class="collection-pins-grid" id="collectionPinsGrid">
-                        <!-- Пины-посты рендерятся в Pinterest-стиле -->
+                        <!-- Сохраненные публикации -->
                     </div>
                     <div id="collectionPinsEmpty" class="cyber-empty-card" style="display: none;">
                         <h3>В этой подборке пока нет постов</h3>
@@ -2800,6 +2800,9 @@
                                         </button>
                                         <button type="button" class="profile-dropdown-item" id="channelDropdownItemChats" onclick="openChannelMessagesView(currentChannelId); closeChannelOptionsMenu();">
                                             <span>📬 Сообщения канала</span>
+                                        </button>
+                                        <button type="button" class="profile-dropdown-item" id="channelDropdownItemBans" onclick="openChannelBansModal(currentChannelId); closeChannelOptionsMenu();">
+                                            <span>🚫 ЧС канала (блокировки)</span>
                                         </button>
                                         <div class="profile-dropdown-divider" id="channelDropdownDivider"></div>
                                         <button type="button" class="profile-dropdown-item" onclick="copyChannelLink(); closeChannelOptionsMenu();">
@@ -3349,7 +3352,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v14"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v15"></script>
 
 
 <!-- ==========================================
@@ -4002,7 +4005,30 @@
 </div>
 
 <!-- ==========================================
-     МОДАЛЬНЫЕ ОКНА: КОЛЛЕКЦИИ / ПОДБОРКИ (PINTEREST)
+     МОДАЛЬНОЕ ОКНО: ЧЁРНЫЙ СПИСОК КАНАЛА
+========================================== -->
+<div id="channelBansModal" class="modal-overlay" style="display: none;" onclick="if(event.target===this)closeChannelBansModal()">
+    <div class="modal-card" style="max-width: 460px; width: 95%;">
+        <button type="button" class="modal-close-btn" onclick="closeChannelBansModal()" title="Закрыть">✕</button>
+        <div class="modal-header" style="margin-bottom: 1rem;">
+            <div class="modal-header-badge">МОДЕРАЦИЯ КАНАЛА</div>
+            <h3>🚫 Чёрный список канала</h3>
+            <p class="modal-subtext">Заблокированные пользователи не смогут подписываться и писать в канал</p>
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-bottom: 1rem;">
+            <input type="text" id="channelBanUsernameInput" class="form-control" placeholder="Введите @username пользователя..." onkeydown="if(event.key==='Enter')banUserInChannel()">
+            <button type="button" class="btn btn-primary btn-sm" onclick="banUserInChannel()">Заблокировать</button>
+        </div>
+
+        <div id="channelBansList" style="max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+            <div class="chat-empty-hint">Загрузка списка...</div>
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================
+     МОДАЛЬНЫЕ ОКНА: КОЛЛЕКЦИИ / ПОДБОРКИ
 ========================================== -->
 <!-- Модальное окно сохранения поста в подборку -->
 <div id="modalSaveToCollection" class="modal-overlay" style="display: none;" onclick="if(event.target===this)closeSaveToCollectionModal()">

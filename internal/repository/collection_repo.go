@@ -132,7 +132,7 @@ func (r *CollectionRepository) GetCollectionByID(collectionID, viewerUserID int)
 	// Получение постов коллекции
 	postsQuery := `
 		SELECT 
-			p.id, p.user_id, p.content, p.created_at, 
+			p.id, p.user_id, p.content, COALESCE(p.image_url, ''), p.created_at, 
 			COALESCE(p.likes_count, 0), COALESCE(p.comments_count, 0),
 			COALESCE(p.is_edited, FALSE), p.updated_at,
 			COALESCE(p.music_url, ''), COALESCE(p.music_title, ''), COALESCE(p.music_artist, ''),
@@ -160,7 +160,7 @@ func (r *CollectionRepository) GetCollectionByID(collectionID, viewerUserID int)
 		var pu models.User
 		var addedAt time.Time
 		if err := rows.Scan(
-			&p.ID, &p.UserID, &p.Content, &p.CreatedAt,
+			&p.ID, &p.UserID, &p.Content, &p.ImageURL, &p.CreatedAt,
 			&p.LikesCount, &p.CommentsCount,
 			&p.IsEdited, &p.UpdatedAt,
 			&p.MusicURL, &p.MusicTitle, &p.MusicArtist,

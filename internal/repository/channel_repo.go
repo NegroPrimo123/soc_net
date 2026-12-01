@@ -416,3 +416,59 @@ func (r *ChannelRepository) GetUserChannelConversations(userID int) ([]models.Ch
 
 	return convs, nil
 }
+
+// BanChannelUser блокирует пользователя в канале и отписывает его
+func (r *ChannelRepository) BanChannelUser(channelID, userID, bannedBy int, reason string) error {
+	_, err := r.db.Exec(`
+		INSERT INTO channel_bans (channel_id, user_id, banned_by, reason)
+		VALUES ($1, $2, $3, $4)
+		ON CONFLICT (channel_id, user_id) DO UPDATE SET reason = EXCLUDED.reason, banned_by = EXCLUDED.banned_by, created_at = NOW()
+	`, channelID, userID, bannedBy, reason)
+	if err != nil {
+		return err
+	}
+	_, _ = r.db.Exec(`DELETE FROM channel_subscriptions WHERE channel_id = $1 AND user_id = $2`, channelID, userID)
+	_, _ = r.db.Exec(`UPDATE channels SET subscribers_count = GREATEST(0, (SELECT COUNT(*) FROM channel_subscriptions WHERE channel_id = $1)) WHERE id = $1`, channelID)
+	return nil
+}
+
+// UnbanChannelUser снимает блокировку пользователя в канале
+func (r *ChannelRepository) UnbanChannelUser(channelID, userID int) error {
+	_, err := r.db.Exec(`DELETE FROM channel_bans WHERE channel_id = $1 AND user_id = $2`, channelID, userID)
+	return err
+}
+
+// IsChannelBanned проверяет, заблокирован ли пользователь в канале
+func (r *ChannelRepository) IsChannelBanned(channelID, userID int) (bool, error) {
+	var exists bool
+	err := r.db.QueryRow(`SELECT EXISTS(SELECT 1 FROM channel_bans WHERE channel_id = $1 AND user_id = $2)`, channelID, userID).Scan(&exists)
+	return exists, err
+}
+
+// GetChannelBannedUsers возвращает список заблокированных пользователей канала
+func (r *ChannelRepository) GetChannelBannedUsers(channelID int) ([]models.User, error) {
+	rows, err := r.db.Query(`
+		SELECT u.id, u.username, u.display_name, u.avatar_url
+		FROM channel_bans cb
+		JOIN users u ON u.id = cb.user_id
+		WHERE cb.channel_id = $1
+		ORDER BY cb.created_at DESC
+	`, channelID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var users []models.User
+	for rows.Next() {
+		var u models.User
+		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL); err != nil {
+			return nil, err
+		}
+		users = append(users, u)
+	}
+	if users == nil {
+		users = []models.User{}
+	}
+	return users, nil
+}

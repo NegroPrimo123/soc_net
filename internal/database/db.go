@@ -640,6 +640,16 @@ func migrate(db *sql.DB) error {
 	);
 	CREATE INDEX IF NOT EXISTS idx_collection_posts_col ON collection_posts(collection_id, added_at DESC);
 	CREATE INDEX IF NOT EXISTS idx_collection_posts_post ON collection_posts(post_id);
+
+	CREATE TABLE IF NOT EXISTS channel_bans (
+		channel_id INT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+		user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		banned_by INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		reason TEXT DEFAULT '',
+		created_at TIMESTAMPTZ DEFAULT NOW(),
+		PRIMARY KEY (channel_id, user_id)
+	);
+	CREATE INDEX IF NOT EXISTS idx_channel_bans_channel ON channel_bans(channel_id);
 	`
 	_, err = db.Exec(newFeaturesMigrations)
 	if err != nil {

@@ -2844,6 +2844,7 @@ function openUserProfile(userId) {
 // ==========================================
 // USER PROFILE LOGIC
 // ==========================================
+let pendingProfileTabAfterLoad = null;
 async function loadUserProfile(userId) {
     try {
         const res = await fetch(`/api/users/${userId}/profile`);
@@ -2851,6 +2852,11 @@ async function loadUserProfile(userId) {
         const data = await res.json();
         currentProfileUserData = data.user;
         renderUserProfile(data);
+        if (pendingProfileTabAfterLoad) {
+            const tab = pendingProfileTabAfterLoad;
+            pendingProfileTabAfterLoad = null;
+            switchProfileTab(tab);
+        }
     } catch (err) {
         showToast(err.message, 'error');
     }
@@ -2873,10 +2879,38 @@ function renderUserProfile(data) {
         document.getElementById('heroAvatar').src = '/static/avatars/default.svg';
 
         const heroCard = document.getElementById('profileHeroCard');
+        const profileViewEl = document.getElementById('profileView');
+        const vipThemesReset = [
+            'vip-theme-emperor', 'vip-theme-celestial', 'vip-theme-sovereign', 'vip-theme-diamond',
+            'vip-theme-gold', 'vip-theme-matrix', 'vip-theme-synthwave', 'vip-theme-obsidian', 'vip-theme-crimson', 'vip-theme-blizzard'
+        ];
+        vipThemesReset.forEach(t => {
+            if (heroCard) heroCard.classList.remove(t);
+            if (profileViewEl) profileViewEl.classList.remove(t);
+        });
         if (heroCard) {
             heroCard.style.removeProperty('--profile-accent');
             heroCard.classList.remove('has-custom-accent');
         }
+
+        const heroDisplayNameEl = document.getElementById('heroDisplayName');
+        const shimmerReset = [
+            'shimmer-gold', 'shimmer-diamond', 'shimmer-celestial', 'shimmer-sovereign', 'shimmer-emerald',
+            'shimmer-ice', 'shimmer-neon', 'shimmer-sunset'
+        ];
+        shimmerReset.forEach(s => {
+            if (heroDisplayNameEl) heroDisplayNameEl.classList.remove(s);
+        });
+
+        const heroVipBadge = document.getElementById('heroVipBadge');
+        if (heroVipBadge) heroVipBadge.style.display = 'none';
+        const heroVipTitle = document.getElementById('heroVipTitle') || document.getElementById('heroVipCustomTitle');
+        if (heroVipTitle) heroVipTitle.style.display = 'none';
+        const avatarFrameBox = document.getElementById('heroAvatarFrameBox');
+        if (avatarFrameBox) applyAvatarFrame(avatarFrameBox, 'default', '#00f0ff');
+        const trophyBox = document.getElementById('heroTrophyBox') || document.getElementById('heroPinnedTrophyBox');
+        if (trophyBox) trophyBox.style.display = 'none';
+
         const banner = document.getElementById('heroBanner');
         if (banner) banner.style.backgroundImage = 'linear-gradient(135deg, #111827 0%, #0b0f19 50%, #1e293b 100%)';
         const bannerOverlay = document.getElementById('heroBannerOverlay');
@@ -9819,9 +9853,11 @@ function renderChannelDetailPage(ch) {
     // Настройка пунктов 3 точек в шапке канала
     const itemEdit = document.getElementById('channelDropdownItemEdit');
     const itemChats = document.getElementById('channelDropdownItemChats');
+    const itemBans = document.getElementById('channelDropdownItemBans');
     const itemDivider = document.getElementById('channelDropdownDivider');
     if (itemEdit) itemEdit.style.display = isManager ? 'flex' : 'none';
     if (itemChats) itemChats.style.display = isManager ? 'flex' : 'none';
+    if (itemBans) itemBans.style.display = isManager ? 'flex' : 'none';
     if (itemDivider) itemDivider.style.display = isManager ? 'block' : 'none';
 
     // Прячем старые широкие кнопки (они теперь внутри меню 3 точек)
@@ -11558,11 +11594,11 @@ function resizeGraphCanvas() {
     const wrapper = document.getElementById('graphCanvasWrapper');
     if (!wrapper || !graphCanvas) return;
     const rect = wrapper.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    graphCanvas.width = rect.width * dpr;
-    graphCanvas.height = rect.height * dpr;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    graphCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    graphCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
     if (graphCtx) {
-        graphCtx.scale(dpr, dpr);
+        graphCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 }
 
@@ -11693,15 +11729,17 @@ function updateGraphPhysics() {
     const cy = wrapper ? wrapper.clientHeight / 2 : 270;
 
     const nLen = graphNodes.length;
+    const maxDistSq = 340 * 340;
     for (let i = 0; i < nLen; i++) {
         const n1 = graphNodes[i];
         for (let j = i + 1; j < nLen; j++) {
             const n2 = graphNodes[j];
             const dx = n1.x - n2.x;
             const dy = n1.y - n2.y;
-            const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-            const effDist = Math.max(dist, 45);
-            if (dist < 360) {
+            const distSq = dx * dx + dy * dy;
+            if (distSq < maxDistSq && distSq > 0.01) {
+                const dist = Math.sqrt(distSq);
+                const effDist = Math.max(dist, 45);
                 const force = Math.min(10, (kRepel / (effDist * effDist)) * graphAlpha);
                 const fx = (dx / dist) * force;
                 const fy = (dy / dist) * force;
@@ -11711,8 +11749,8 @@ function updateGraphPhysics() {
                 n2.vy -= fy;
             }
         }
-        n1.vx += (cx - n1.x) * 0.0025 * graphAlpha;
-        n1.vy += (cy - n1.y) * 0.0025 * graphAlpha;
+        n1.vx += (cx - n1.x) * 0.0028 * graphAlpha;
+        n1.vy += (cy - n1.y) * 0.0028 * graphAlpha;
     }
 
     const eLen = graphEdges.length;
@@ -11745,7 +11783,7 @@ function updateGraphPhysics() {
         n.vy *= damp;
     }
 
-    graphAlpha *= 0.97;
+    graphAlpha *= 0.93;
 }
 
 function renderGraphCanvas() {
@@ -11796,7 +11834,7 @@ function renderGraphCanvas() {
         graphCtx.stroke();
     }
 
-    // 2. Draw highlighted edges in ONE batched stroke with neon glow
+    // 2. Draw highlighted edges in ONE batched stroke (fast glow without shadowBlur stall)
     if (highlightEdges.length > 0) {
         graphCtx.beginPath();
         for (let i = 0; i < highlightEdges.length; i++) {
@@ -11804,12 +11842,13 @@ function renderGraphCanvas() {
             graphCtx.moveTo(e.source.x, e.source.y);
             graphCtx.lineTo(e.target.x, e.target.y);
         }
-        graphCtx.strokeStyle = '#00f0ff';
-        graphCtx.lineWidth = 2.5;
-        graphCtx.shadowColor = '#00f0ff';
-        graphCtx.shadowBlur = 12;
+        graphCtx.strokeStyle = 'rgba(0, 240, 255, 0.22)';
+        graphCtx.lineWidth = 6;
         graphCtx.stroke();
-        graphCtx.shadowBlur = 0;
+
+        graphCtx.strokeStyle = '#00f0ff';
+        graphCtx.lineWidth = 2.0;
+        graphCtx.stroke();
     }
 
     // 3. Render Nodes: Fast path without CPU shadowBlur for unselected nodes
@@ -13717,7 +13756,7 @@ async function loadBlacklist() {
 }
 
 // ==========================================================================
-// FEATURE 6: КОЛЛЕКЦИИ / ПОДБОРКИ ПОСТОВ (PINTEREST BOARDS & PINS)
+// FEATURE 6: КОЛЛЕКЦИИ / ПОДБОРКИ ПОСТОВ
 // ==========================================================================
 let currentOpenCollectionId = null;
 
@@ -14094,7 +14133,7 @@ async function handleCreateCollectionSubmit(e) {
 
 let currentOpenCollectionData = null;
 
-// Dedicated Pinterest-like Collection View
+// Dedicated Collection View
 async function openCollectionView(collectionId) {
     currentOpenCollectionId = collectionId;
     navigateTo('collection');
@@ -14211,6 +14250,7 @@ async function openCollectionView(collectionId) {
 }
 
 function returnToCollections() {
+    pendingProfileTabAfterLoad = 'collections';
     navigateTo('profile');
     switchProfileTab('collections');
 }
@@ -14735,16 +14775,44 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }, { passive: true });
 
-    // Динамический курсорный Spotlight-блик на карточках
+    // Оптимизированный rAF-обработчик Spotlight и 3D-наклона (без лишних reflow)
+    let hoverRafPending = false;
+    let lastMouseEvent = null;
     document.addEventListener('mousemove', (e) => {
-        const card = e.target.closest('.post-card, .gift-card, .achievement-card, .collection-card, .vip-perk-card, .federation-node-card');
-        if (!card) return;
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+        lastMouseEvent = e;
+        if (hoverRafPending) return;
+        hoverRafPending = true;
+        window.requestAnimationFrame(() => {
+            hoverRafPending = false;
+            const ev = lastMouseEvent;
+            if (!ev || !ev.target || typeof ev.target.closest !== 'function') return;
+
+            const card = ev.target.closest('.post-card, .gift-card, .achievement-card, .collection-card, .vip-perk-card, .federation-node-card');
+            if (card) {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty('--mx', `${ev.clientX - rect.left}px`);
+                card.style.setProperty('--my', `${ev.clientY - rect.top}px`);
+            }
+
+            const tiltEl = ev.target.closest('.gift-card, .vip-visual-card');
+            if (tiltEl) {
+                tiltEl.classList.add('gs-tilt-card');
+                const rect = tiltEl.getBoundingClientRect();
+                const x = (ev.clientX - rect.left) / rect.width - 0.5;
+                const y = (ev.clientY - rect.top) / rect.height - 0.5;
+                tiltEl.style.transform = `perspective(800px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg) translateY(-3px)`;
+            }
+        });
     }, { passive: true });
 
-    // Эффект волны (Ripple) при клике по основным кнопкам + салют частиц при лайке
+    document.addEventListener('mouseout', (e) => {
+        const tiltEl = e.target.closest && e.target.closest('.gift-card, .vip-visual-card');
+        if (tiltEl && !tiltEl.contains(e.relatedTarget)) {
+            tiltEl.style.transform = '';
+        }
+    });
+
+    // Эффект волны (Ripple), салют лайков, клик по картинкам и запуск самолётика
     document.addEventListener('click', (e) => {
         const btn = e.target.closest('.btn-primary, .btn-vip-cta, .btn-vip-customize, .btn-hud-post');
         if (btn) {
@@ -14778,51 +14846,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 setTimeout(() => p.remove(), 650);
             }
         }
-    });
 
-    // Лёгкий 3D-наклон для карточек подарков, VIP-героя и визуальных тем
-    document.addEventListener('mousemove', (e) => {
-        const tiltEl = e.target.closest('.gift-card, .vip-pricing-hero, .vip-visual-card');
-        if (!tiltEl) return;
-        tiltEl.classList.add('gs-tilt-card');
-        const rect = tiltEl.getBoundingClientRect();
-        const x = (e.clientX - rect.left) / rect.width - 0.5;
-        const y = (e.clientY - rect.top) / rect.height - 0.5;
-        tiltEl.style.transform = `perspective(800px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg) translateY(-3px)`;
-    }, { passive: true });
-
-    document.addEventListener('mouseout', (e) => {
-        const tiltEl = e.target.closest('.gift-card, .vip-pricing-hero, .vip-visual-card');
-        if (tiltEl && !tiltEl.contains(e.relatedTarget)) {
-            tiltEl.style.transform = '';
-        }
-    });
-
-    function scrollToComment(commentId) {
-    const el = document.getElementById(`comment-item-${commentId}`);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el.classList.remove('comment-highlight-flash');
-    void el.offsetWidth;
-    el.classList.add('comment-highlight-flash');
-    setTimeout(() => el.classList.remove('comment-highlight-flash'), 1800);
-}
-
-function updatePostBookmarkUI(postId, isSaved) {
-    const btn = document.getElementById(`bookmark-btn-${postId}`);
-    if (!btn) return;
-    btn.classList.toggle('saved', !!isSaved);
-    btn.title = isSaved ? 'Сохранено в подборку' : 'Сохранить в подборку';
-    btn.innerHTML = `
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-        </svg>
-        ${isSaved ? '<span class="bookmark-saved-label">В подборке</span>' : ''}
-    `;
-}
-
-// Гарантированный клик по картинкам в постах (Lightbox)
-    document.addEventListener('click', (e) => {
         const mediaImg = e.target.closest('.post-media img');
         if (mediaImg && !mediaImg.getAttribute('onclick') && typeof openImageLightbox === 'function') {
             openImageLightbox(mediaImg.src, 'Изображение публикации');
@@ -14860,4 +14884,119 @@ function updatePostBookmarkUI(postId, isSaved) {
         }
     });
 });
+
+function scrollToComment(commentId) {
+    const el = document.getElementById(`comment-item-${commentId}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('comment-highlight-flash');
+    void el.offsetWidth;
+    el.classList.add('comment-highlight-flash');
+    setTimeout(() => el.classList.remove('comment-highlight-flash'), 1800);
+}
+
+function updatePostBookmarkUI(postId, isSaved) {
+    const btn = document.getElementById(`bookmark-btn-${postId}`);
+    if (!btn) return;
+    btn.classList.toggle('saved', !!isSaved);
+    btn.title = isSaved ? 'Сохранено в подборку' : 'Сохранить в подборку';
+    btn.innerHTML = `
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+        ${isSaved ? '<span class="bookmark-saved-label">В подборке</span>' : ''}
+    `;
+}
+
+// ==========================================
+// МОДЕРАЦИЯ КАНАЛА: ЧЁРНЫЙ СПИСОК ПОЛЬЗОВАТЕЛЕЙ
+// ==========================================
+let currentBansChannelId = null;
+
+function openChannelBansModal(channelId) {
+    const cid = channelId || currentChannelId;
+    if (!cid) return;
+    currentBansChannelId = cid;
+    const modal = document.getElementById('channelBansModal');
+    if (modal) modal.style.display = 'flex';
+    loadChannelBansList(cid);
+}
+
+function closeChannelBansModal() {
+    const modal = document.getElementById('channelBansModal');
+    if (modal) modal.style.display = 'none';
+}
+
+async function loadChannelBansList(channelId) {
+    const listEl = document.getElementById('channelBansList');
+    if (!listEl) return;
+    listEl.innerHTML = '<div class="chat-empty-hint">Загрузка...</div>';
+
+    try {
+        const res = await fetch(`/api/channels/${channelId}/bans`);
+        if (!res.ok) throw new Error('Не удалось загрузить чёрный список');
+        const users = await res.json();
+        if (!users || users.length === 0) {
+            listEl.innerHTML = '<div class="chat-empty-hint">В чёрном списке канала пока никого нет</div>';
+            return;
+        }
+        listEl.innerHTML = users.map(u => `
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <img src="${escapeHtml(u.avatar_url || '/static/avatars/default.svg')}" class="mini-avatar" alt="">
+                    <div>
+                        <div style="font-weight:600; font-size:0.88rem; color:#f8fafc;">${escapeHtml(u.display_name || u.username)}</div>
+                        <div style="font-size:0.76rem; color:#94a3b8;">@${escapeHtml(u.username)}</div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-xs" onclick="unbanUserInChannel(${u.id})">Разблокировать</button>
+            </div>
+        `).join('');
+    } catch (err) {
+        listEl.innerHTML = `<div class="chat-empty-hint text-danger">${escapeHtml(err.message)}</div>`;
+    }
+}
+
+async function banUserInChannel(targetUserId = 0) {
+    const cid = currentBansChannelId || currentChannelId;
+    if (!cid) return;
+    const input = document.getElementById('channelBanUsernameInput');
+    const username = (!targetUserId && input) ? input.value.trim() : '';
+
+    if (!targetUserId && !username) {
+        showToast('Введите @username пользователя', 'warning');
+        return;
+    }
+
+    try {
+        const res = await fetch(`/api/channels/${cid}/ban`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: targetUserId || 0, username: username })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Ошибка блокировки');
+
+        showToast('🚫 Пользователь заблокирован в канале', 'success');
+        if (input) input.value = '';
+        loadChannelBansList(cid);
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
+}
+
+async function unbanUserInChannel(userId) {
+    const cid = currentBansChannelId || currentChannelId;
+    if (!cid || !userId) return;
+    try {
+        const res = await fetch(`/api/channels/${cid}/ban/${userId}`, { method: 'DELETE' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Ошибка разблокировки');
+
+        showToast('Пользователь разблокирован в канале', 'success');
+        loadChannelBansList(cid);
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
+}
 

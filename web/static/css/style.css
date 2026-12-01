@@ -11329,10 +11329,6 @@ input:checked + .toggle-slider:before {
     border-color: var(--accent-neon);
     box-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
 }
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--text-pure);
-}
 
 .pin-text {
     font-size: 0.85rem;
@@ -13976,6 +13972,48 @@ textarea.form-control,
 .chat-main-pane,
 .chat-messages-area {
     overflow-anchor: none;
+}
+
+/* ==========================================================================
+   УРОВЕНЬ 5: ЖИВЫЕ МИКРО-АНИМАЦИИ И ОПТИМИЗАЦИЯ РЕНДЕРИНГА (CONTAINMENT)
+   ========================================================================== */
+.post-card,
+.comment-item,
+.achievement-card,
+.gift-card,
+.collection-board-card,
+.collection-pin-card {
+    contain: layout style;
+}
+
+@keyframes gsFloatGentle {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+
+.cyber-empty-card h3,
+.empty-state-icon {
+    animation: gsFloatGentle 3.5s ease-in-out infinite;
+}
+
+.seg-btn,
+.profile-tab-btn,
+.chat-scope-tab {
+    transition: transform 0.18s var(--ease-out-expo), background-color 0.22s ease, color 0.2s ease, box-shadow 0.22s ease;
+}
+
+.seg-btn:active,
+.profile-tab-btn:active,
+.chat-scope-tab:active {
+    transform: scale(0.96);
+}
+
+.conversation-item {
+    transition: transform 0.2s var(--ease-out-expo), background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.conversation-item:hover {
+    transform: translateX(3px);
 }
 
 /* Уважение системной настройки снижения движения */
