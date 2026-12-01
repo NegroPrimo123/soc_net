@@ -13619,6 +13619,128 @@ textarea.form-control,
     animation: gsSentBubbleIn 0.34s var(--ease-out-expo) both;
 }
 
+/* ==========================================================================
+   УРОВЕНЬ 4: ЗАЩИТА ВИДЕО ОТ ПОДСВЕТКИ И ДОПОЛНИТЕЛЬНЫЕ АНИМАЦИИ
+   ========================================================================== */
+
+/* Видео, превью и медиа поверх spotlight-слоя — без подсветки и изменения цвета при наведении */
+.post-media,
+.post-media img,
+.post-media video,
+.post-card video,
+.post-card iframe,
+.post-link-preview-card,
+.chat-rich-preview,
+.rich-thumb-box,
+.pin-media-box {
+    position: relative;
+    z-index: 2;
+}
+
+.post-media video:hover,
+.post-card video:hover,
+.post-card iframe:hover,
+.post-media img:hover {
+    filter: none !important;
+    transform: none !important;
+}
+
+/* Плавное появление комментариев */
+@keyframes gsCommentIn {
+    0% {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.comment-item {
+    animation: gsCommentIn 0.28s var(--ease-out-expo) both;
+    transition: background-color 0.2s ease, transform 0.2s var(--ease-out-expo);
+}
+
+/* Интерактивный ховер вариантов опроса */
+.poll-option-item,
+.poll-option-btn {
+    transition: transform 0.2s var(--ease-out-expo), border-color 0.2s ease, background-color 0.2s ease !important;
+}
+
+.poll-option-item:hover,
+.poll-option-btn:hover {
+    transform: translateX(4px);
+}
+
+/* Голографический блик на карточках подарков при наведении */
+@keyframes gsGiftSheen {
+    0% { transform: translateX(-140%) skewX(-22deg); }
+    100% { transform: translateX(240%) skewX(-22deg); }
+}
+
+.gift-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+    transform: translateX(-140%) skewX(-22deg);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.gift-card:hover::before {
+    animation: gsGiftSheen 0.75s var(--ease-out-expo);
+}
+
+/* Плавное открытие просмотрщика историй */
+@keyframes gsStoryOpen {
+    0% {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+#storyViewerModal .story-viewer-card,
+#storyViewerModal .modal-card {
+    animation: gsStoryOpen 0.32s var(--ease-out-expo) both;
+}
+
+/* Отклик кнопок прикрепления в композере и чате */
+.composer-attach-btn,
+.chat-attach-btn,
+.post-music-play-btn {
+    transition: transform 0.22s var(--ease-spring), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.composer-attach-btn:hover,
+.chat-attach-btn:hover {
+    transform: scale(1.14) rotate(-6deg);
+}
+
+.post-music-play-btn:hover {
+    transform: scale(1.1);
+}
+
+/* Мягкое дыхание счётчиков непрочитанного */
+@keyframes gsBadgePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+}
+
+.hud-nav-badge,
+.notif-badge,
+.unread-badge {
+    animation: gsBadgePulse 2.4s ease-in-out infinite;
+}
+
 /* Уважение системной настройки снижения движения */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {

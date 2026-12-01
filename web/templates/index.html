@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v12">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v13">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
@@ -1954,7 +1954,7 @@
                                     </svg>
                                 </button>
 
-                                <button class="action-btn bookmark-btn" onclick="openSaveToCollectionModal({{.ID}})" title="Сохранить в подборку (Pinterest)">
+                                <button class="action-btn bookmark-btn" onclick="openSaveToCollectionModal({{.ID}})" title="Сохранить в подборку">
                                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                                     </svg>
@@ -2364,7 +2364,7 @@
                             </div>
                             <div id="profCollectionsEmpty" class="cyber-empty-card" style="display: none;">
                                 <h3>Подборок пока нет</h3>
-                                <p>Создайте первую подборку и сохраняйте интересные посты как на досках в Pinterest!</p>
+                                <p>Создайте первую подборку и сохраняйте интересные посты!</p>
                             </div>
                         </div>
 
@@ -3405,7 +3405,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v12"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v13"></script>
 
 
 <!-- ==========================================
@@ -4065,7 +4065,7 @@
     <div class="modal-card modal-save-col-card" style="max-width: 480px; width: 95%;">
         <button type="button" class="modal-close-btn" onclick="closeSaveToCollectionModal()" title="Закрыть">✕</button>
         <div class="modal-header">
-            <div class="modal-header-badge">📌 СОХРАНЕНИЯ PINTEREST</div>
+            <div class="modal-header-badge">📌 ПОДБОРКИ</div>
             <h3>Сохранить в подборку</h3>
             <p class="modal-subtext">Выберите одну или несколько ваших тематических досок</p>
         </div>
