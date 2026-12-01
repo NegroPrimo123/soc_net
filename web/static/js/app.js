@@ -1972,8 +1972,28 @@ function renderCommentItemHtml(c, postOwnerId) {
         }
     }
 
+    let replyQuoteHtml = '';
+    if (c.parent_id) {
+        let pAuthor = c.parent_author_name || '';
+        let pContent = c.parent_content || '';
+        if (!pContent) {
+            const domParentText = document.getElementById(`comment-text-${c.parent_id}`);
+            if (domParentText) pContent = domParentText.textContent || '';
+        }
+        if (!pAuthor) {
+            const domParentAuthor = document.querySelector(`#comment-meta-${c.parent_id} .comment-author`);
+            if (domParentAuthor) pAuthor = domParentAuthor.textContent || '';
+        }
+        replyQuoteHtml = `
+            <div class="comment-reply-quote" onclick="scrollToComment(${c.parent_id})" title="Перейти к исходному комментарию">
+                <span class="reply-quote-author">↩ Ответ ${pAuthor ? escapeHtml(pAuthor) : 'на комментарий'}</span>
+                ${pContent ? `<span class="reply-quote-text">${escapeHtml(pContent)}</span>` : ''}
+            </div>
+        `;
+    }
+
     return `
-        <div class="comment-item" id="comment-item-${c.id}" data-author-id="${userId}">
+        <div class="comment-item ${c.parent_id ? 'comment-item--reply' : ''}" id="comment-item-${c.id}" data-author-id="${userId}">
             <img src="${escapeHtml(userAvatar)}" alt="avatar" class="comment-avatar cursor-pointer" onclick="openUserProfile(${userId})" title="Открыть профиль ${escapeHtml(userName)}">
             <div class="comment-bubble">
                 <div class="comment-author-line">
@@ -1994,6 +2014,7 @@ function renderCommentItemHtml(c, postOwnerId) {
                         ` : ''}
                     </div>
                 </div>
+                ${replyQuoteHtml}
                 <div class="comment-text" id="comment-text-${c.id}">${escapeHtml(c.content)}</div>
                 <div class="comment-edit-box" id="comment-edit-box-${c.id}" style="display: none;">
                     <input type="text" id="comment-edit-input-${c.id}" class="comment-edit-input" value="${escapeHtml(c.content)}" onkeydown="if(event.key==='Enter')saveEditComment(${c.id}, ${c.post_id}); if(event.key==='Escape')cancelEditComment(${c.id});">
@@ -2339,10 +2360,11 @@ function createPostElement(post) {
                 </svg>
             </button>
 
-            <button class="action-btn bookmark-btn" onclick="openSaveToCollectionModal(${post.id})" title="Сохранить в подборку">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <button class="action-btn bookmark-btn ${post.is_saved ? 'saved' : ''}" id="bookmark-btn-${post.id}" onclick="openSaveToCollectionModal(${post.id})" title="${post.is_saved ? 'Сохранено в подборку' : 'Сохранить в подборку'}">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="${post.is_saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
                     <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                 </svg>
+                ${post.is_saved ? '<span class="bookmark-saved-label">В подборке</span>' : ''}
             </button>
         </div>
 
@@ -2682,8 +2704,20 @@ async function loadMoreFeedPosts() {
 // ==========================================
 let currentProfileUserId = null;
 let currentProfileUserData = null;
+let currentNavView = null;
+let navLoadTimer = null;
 
 function navigateTo(view, userId = null) {
+    if (view === currentNavView && !userId && view !== 'profile' && view !== 'collection') {
+        return;
+    }
+    currentNavView = view;
+
+    if (navLoadTimer) {
+        clearTimeout(navLoadTimer);
+        navLoadTimer = null;
+    }
+
     ['feed', 'profile', 'showcase', 'messages', 'channels', 'channelMessages', 'achievements', 'socialGraph', 'federation', 'collection'].forEach(v => {
         const el = document.getElementById(`${v}View`);
         if (el) {
@@ -2699,116 +2733,97 @@ function navigateTo(view, userId = null) {
 
     const vp = document.querySelector('.content-viewport');
     if (vp) {
-        if (view === 'messages' || view === 'channel-messages') {
-            vp.classList.add('viewport-workspace-mode');
-        } else {
-            vp.classList.remove('viewport-workspace-mode');
-        }
-        if (view === 'channels') {
-            vp.classList.add('viewport-channels-mode');
-        } else {
-            vp.classList.remove('viewport-channels-mode');
-        }
+        vp.classList.toggle('viewport-workspace-mode', view === 'messages' || view === 'channel-messages');
+        vp.classList.toggle('viewport-channels-mode', view === 'channels');
     }
 
+    let activeViewEl = null;
     if (view === 'feed') {
-        const el = document.getElementById('feedView');
-        if (el) { el.style.display = 'block'; el.classList.add('active'); }
+        activeViewEl = document.getElementById('feedView');
+        if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
         const btn = document.getElementById('tabNavFeed');
         if (btn) btn.classList.add('active');
+        try { window.history.replaceState({}, '', '/?view=feed'); } catch (_) {}
     } else if (view === 'profile' || view === 'my-profile') {
-        const el = document.getElementById('profileView');
-        if (el) { el.style.display = 'block'; el.classList.add('active'); }
-        const btn = document.getElementById('tabNavProfile');
-        if (btn) btn.classList.add('active');
-    } else if (view === 'showcase') {
-        const el = document.getElementById('showcaseView');
-        if (el) { el.style.display = 'block'; el.classList.add('active'); }
-        const btn = document.getElementById('tabNavGifts');
-        if (btn) btn.classList.add('active');
-    } else if (view === 'messages') {
-        const el = document.getElementById('messagesView');
-        if (el) { el.style.display = 'block'; el.classList.add('active'); }
-        const btn = document.getElementById('tabNavMessages');
-        if (btn) btn.classList.add('active');
-    } else if (view === 'channels') {
-        const el = document.getElementById('channelsView');
-        if (el) { el.style.display = 'block'; el.classList.add('active'); }
-        const btn = document.getElementById('tabNavChannels');
-        if (btn) btn.classList.add('active');
-        loadChannels();
-    } else if (view === 'achievements') {
-        const el = document.getElementById('achievementsView');
-        if (el) { el.style.display = 'block'; el.classList.add('active'); }
-        const btn = document.getElementById('tabNavAchievements');
-        if (btn) btn.classList.add('active');
-        loadAchievements(userId);
-        try { window.history.pushState({}, '', `/?view=achievements`); } catch (_) {}
-    } else if (view === 'channel-messages') {
-        const el = document.getElementById('channelMessagesView');
-        if (el) { el.style.display = 'block'; el.classList.add('active'); }
-        const btn = document.getElementById('tabNavChannels');
-        if (btn) btn.classList.add('active');
-        if (userId) {
-            initChannelMessagesView(userId);
-        }
-    } else if (view === 'graph') {
-        const el = document.getElementById('socialGraphView');
-        if (el) { el.style.display = 'block'; el.classList.add('active'); }
-        const btn = document.getElementById('tabNavGraph');
-        if (btn) btn.classList.add('active');
-        initSocialGraph();
-        try { window.history.pushState({}, '', `/?view=graph`); } catch (_) {}
-    } else if (view === 'federation') {
-        const el = document.getElementById('federationView');
-        if (el) { el.style.display = 'block'; el.classList.add('active'); }
-        const btn = document.getElementById('tabNavFederation');
-        if (btn) btn.classList.add('active');
-        loadFederationNodes();
-        loadFederationActivity();
-        try { window.history.pushState({}, '', `/?view=federation`); } catch (_) {}
-    } else if (view === 'collection') {
-        const el = document.getElementById('collectionView');
-        if (el) { el.style.display = 'block'; el.classList.add('active'); }
-    }
-
-    const activeViewEl = ['#feedView', '#profileView', '#showcaseView', '#messagesView', '#channelsView', '#channelMessagesView', '#achievementsView', '#socialGraphView', '#federationView', '#collectionView']
-        .map(sel => document.querySelector(sel))
-        .find(el => el && el.classList.contains('active'));
-    if (activeViewEl) {
-        activeViewEl.classList.remove('gs-view-enter');
-        void activeViewEl.offsetWidth;
-        activeViewEl.classList.add('gs-view-enter');
-    }
-
-    if (view === 'profile') {
-        const uid = userId || window.CURRENT_USER_ID;
-        currentProfileUserId = uid;
-        loadUserProfile(uid);
-        window.history.pushState({}, '', `/?view=profile&user=${uid}`);
-    } else if (view === 'my-profile') {
-        if (!window.IS_AUTHENTICATED || !window.CURRENT_USER_ID) {
+        if (view === 'my-profile' && (!window.IS_AUTHENTICATED || !window.CURRENT_USER_ID)) {
             openAuthModal('login');
             showToast('Войдите в аккаунт для доступа к личному профилю 👤', 'error');
             return;
         }
-        currentProfileUserId = window.CURRENT_USER_ID;
-        loadUserProfile(window.CURRENT_USER_ID);
-        window.history.pushState({}, '', `/?view=profile&user=${window.CURRENT_USER_ID}`);
+        activeViewEl = document.getElementById('profileView');
+        if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
+        const btn = document.getElementById('tabNavProfile');
+        if (btn) btn.classList.add('active');
+        const uid = (view === 'my-profile') ? window.CURRENT_USER_ID : (userId || window.CURRENT_USER_ID);
+        currentProfileUserId = uid;
+        navLoadTimer = setTimeout(() => loadUserProfile(uid), 60);
+        try { window.history.replaceState({}, '', `/?view=profile&user=${uid}`); } catch (_) {}
     } else if (view === 'showcase') {
-        loadShowcaseGifts();
-        window.history.pushState({}, '', '/?view=showcase');
+        activeViewEl = document.getElementById('showcaseView');
+        if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
+        const btn = document.getElementById('tabNavGifts');
+        if (btn) btn.classList.add('active');
+        navLoadTimer = setTimeout(() => loadShowcaseGifts(), 60);
+        try { window.history.replaceState({}, '', '/?view=showcase'); } catch (_) {}
     } else if (view === 'messages') {
         if (!window.IS_AUTHENTICATED && !window.CURRENT_USER_ID) {
             openAuthModal('login');
             showToast('Войдите в аккаунт для доступа к личным сообщениям', 'error');
             return;
         }
-        // Синхронизируем вкладку "Личные" и загрузку диалогов
-        switchChatScope('direct');
-        window.history.pushState({}, '', '/?view=messages');
-    } else {
-        window.history.pushState({}, '', '/?view=feed');
+        activeViewEl = document.getElementById('messagesView');
+        if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
+        const btn = document.getElementById('tabNavMessages');
+        if (btn) btn.classList.add('active');
+        navLoadTimer = setTimeout(() => switchChatScope('direct'), 60);
+        try { window.history.replaceState({}, '', '/?view=messages'); } catch (_) {}
+    } else if (view === 'channels') {
+        activeViewEl = document.getElementById('channelsView');
+        if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
+        const btn = document.getElementById('tabNavChannels');
+        if (btn) btn.classList.add('active');
+        navLoadTimer = setTimeout(() => loadChannels(), 60);
+    } else if (view === 'achievements') {
+        activeViewEl = document.getElementById('achievementsView');
+        if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
+        const btn = document.getElementById('tabNavAchievements');
+        if (btn) btn.classList.add('active');
+        navLoadTimer = setTimeout(() => loadAchievements(userId), 60);
+        try { window.history.replaceState({}, '', `/?view=achievements`); } catch (_) {}
+    } else if (view === 'channel-messages') {
+        activeViewEl = document.getElementById('channelMessagesView');
+        if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
+        const btn = document.getElementById('tabNavChannels');
+        if (btn) btn.classList.add('active');
+        if (userId) {
+            navLoadTimer = setTimeout(() => initChannelMessagesView(userId), 60);
+        }
+    } else if (view === 'graph') {
+        activeViewEl = document.getElementById('socialGraphView');
+        if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
+        const btn = document.getElementById('tabNavGraph');
+        if (btn) btn.classList.add('active');
+        navLoadTimer = setTimeout(() => initSocialGraph(), 80);
+        try { window.history.replaceState({}, '', `/?view=graph`); } catch (_) {}
+    } else if (view === 'federation') {
+        activeViewEl = document.getElementById('federationView');
+        if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
+        const btn = document.getElementById('tabNavFederation');
+        if (btn) btn.classList.add('active');
+        navLoadTimer = setTimeout(() => {
+            loadFederationNodes();
+            loadFederationActivity();
+        }, 60);
+        try { window.history.replaceState({}, '', `/?view=federation`); } catch (_) {}
+    } else if (view === 'collection') {
+        activeViewEl = document.getElementById('collectionView');
+        if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
+    }
+
+    if (activeViewEl) {
+        window.requestAnimationFrame(() => {
+            activeViewEl.classList.add('gs-view-enter');
+        });
     }
 
     try {
@@ -2819,7 +2834,7 @@ function navigateTo(view, userId = null) {
         }));
     } catch (_) {}
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
 function openUserProfile(userId) {
@@ -5425,7 +5440,10 @@ async function openChatWithUser(userId, displayName = null, username = null, ava
         return;
     }
 
-    navigateTo('messages');
+    const msgView = document.getElementById('messagesView');
+    if (!msgView || !msgView.classList.contains('active')) {
+        navigateTo('messages');
+    }
     activeChatUserId = userId;
     try {
         window.history.replaceState({}, '', `/?view=messages&chat_with=${userId}`);
@@ -11519,15 +11537,19 @@ let graphAlpha = 1.0;
 let graphAnimFrameId = null;
 let currentGraphFilter = 'ego1';
 
+let graphEventsBound = false;
 async function initSocialGraph() {
     graphCanvas = document.getElementById('socialGraphCanvas');
     if (!graphCanvas) return;
     graphCtx = graphCanvas.getContext('2d');
 
     resizeGraphCanvas();
-    window.addEventListener('resize', resizeGraphCanvas);
+    if (!graphEventsBound) {
+        graphEventsBound = true;
+        window.addEventListener('resize', resizeGraphCanvas);
+        setupGraphCanvasEvents();
+    }
 
-    setupGraphCanvasEvents();
     await loadSocialGraphTopology();
     loadGraphRecommendations();
 }
@@ -13863,6 +13885,8 @@ async function openSaveToCollectionModal(postId) {
 
         const cols = colsRes.ok ? await colsRes.json() : [];
         const inStatus = statusRes.ok ? await statusRes.json() : {};
+        const isSavedAnywhere = Object.values(inStatus).some(v => v === true);
+        updatePostBookmarkUI(postId, isSavedAnywhere);
 
         if (!cols || cols.length === 0) {
             listContainer.innerHTML = '<div class="chat-empty-hint">У вас еще нет подборок. Создайте первую доску ниже!</div>';
@@ -14290,11 +14314,11 @@ async function openVipModal() {
     if (isVip && badge && until) {
         badge.style.display = 'inline-flex';
         until.textContent = vipUntil ? formatFullDate(vipUntil) : 'Бессрочно';
-        if (btn) btn.innerHTML = '<span>👑 Продлить VIP на 30 дней (500 ₽)</span><span class="btn-arrow">✨</span>';
+        if (btn) btn.innerHTML = '<span>Продлить VIP на 30 дней · 500 ₽</span>';
         if (customizeBtn) customizeBtn.style.display = 'inline-flex';
     } else {
         if (badge) badge.style.display = 'none';
-        if (btn) btn.innerHTML = '<span>👑 Оформить VIP за 500 ₽</span><span class="btn-arrow">✨</span>';
+        if (btn) btn.innerHTML = '<span>Оформить VIP · 500 ₽</span>';
         if (customizeBtn) customizeBtn.style.display = 'none';
     }
 
@@ -14774,7 +14798,30 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Гарантированный клик по картинкам в постах (Lightbox)
+    function scrollToComment(commentId) {
+    const el = document.getElementById(`comment-item-${commentId}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('comment-highlight-flash');
+    void el.offsetWidth;
+    el.classList.add('comment-highlight-flash');
+    setTimeout(() => el.classList.remove('comment-highlight-flash'), 1800);
+}
+
+function updatePostBookmarkUI(postId, isSaved) {
+    const btn = document.getElementById(`bookmark-btn-${postId}`);
+    if (!btn) return;
+    btn.classList.toggle('saved', !!isSaved);
+    btn.title = isSaved ? 'Сохранено в подборку' : 'Сохранить в подборку';
+    btn.innerHTML = `
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+        ${isSaved ? '<span class="bookmark-saved-label">В подборке</span>' : ''}
+    `;
+}
+
+// Гарантированный клик по картинкам в постах (Lightbox)
     document.addEventListener('click', (e) => {
         const mediaImg = e.target.closest('.post-media img');
         if (mediaImg && !mediaImg.getAttribute('onclick') && typeof openImageLightbox === 'function') {

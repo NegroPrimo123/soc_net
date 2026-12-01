@@ -250,8 +250,10 @@ type Comment struct {
 
 	Content string `json:"content"`
 
-	ParentID      *int `json:"parent_id,omitempty"`
-	ReplyToUserID *int `json:"reply_to_user_id,omitempty"`
+	ParentID         *int   `json:"parent_id,omitempty"`
+	ReplyToUserID    *int   `json:"reply_to_user_id,omitempty"`
+	ParentContent    string `json:"parent_content,omitempty"`
+	ParentAuthorName string `json:"parent_author_name,omitempty"`
 
 	IsEdited bool `json:"is_edited"`
 
@@ -297,6 +299,8 @@ type Post struct {
 	CommentsCount int `json:"comments_count"`
 
 	IsLiked bool `json:"is_liked"`
+
+	IsSaved bool `json:"is_saved"`
 
 	// Криптографическая защита и цифровая подпись Ed25519
 	Signature    string `json:"signature,omitempty"`
