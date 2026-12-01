@@ -13393,6 +13393,154 @@ textarea.form-control,
     transition: border-color 0.22s ease, box-shadow 0.25s ease, background-color 0.22s ease, width 0.3s var(--ease-out-expo);
 }
 
+/* ==========================================================================
+   УРОВЕНЬ 3: AMBIENT ORBS, 3D-НАКЛОН КАРТОЧЕК, ИСКРЫ ЛАЙКОВ, АВАТАРЫ И LIGHTBOX
+   ========================================================================== */
+
+/* Фоновые плавающие неоновые сферы */
+.gs-ambient-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+}
+
+.gs-ambient-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(110px);
+    opacity: 0.14;
+    will-change: transform;
+}
+
+.gs-ambient-orb.orb-1 {
+    width: 480px;
+    height: 480px;
+    top: -120px;
+    left: -80px;
+    background: radial-gradient(circle, #00f0ff 0%, transparent 70%);
+    animation: gsAmbientFloat1 22s ease-in-out infinite alternate;
+}
+
+.gs-ambient-orb.orb-2 {
+    width: 520px;
+    height: 520px;
+    bottom: -140px;
+    right: -100px;
+    background: radial-gradient(circle, #a855f7 0%, transparent 70%);
+    animation: gsAmbientFloat2 26s ease-in-out infinite alternate;
+}
+
+@keyframes gsAmbientFloat1 {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(90px, 70px, 0) scale(1.12); }
+}
+
+@keyframes gsAmbientFloat2 {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(-100px, -80px, 0) scale(1.15); }
+}
+
+/* Микро-зум аватаров при наведении */
+.author-avatar,
+.hud-user-avatar,
+.comment-avatar {
+    transition: transform 0.26s var(--ease-spring), box-shadow 0.26s ease;
+}
+
+.author-avatar:hover,
+.hud-user-avatar:hover,
+.comment-avatar:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.45);
+}
+
+/* 3D-наклон для ключевых карточек */
+.gs-tilt-card {
+    transition: transform 0.22s var(--ease-out-expo), box-shadow 0.28s ease;
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+/* Взрыв неоновых частиц при лайке */
+@keyframes gsParticleBurst {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--tx, 0px), var(--ty, -30px)) scale(0.2);
+    }
+}
+
+.gs-like-particle {
+    position: fixed;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 99998;
+    animation: gsParticleBurst 0.62s var(--ease-out-expo) forwards;
+    box-shadow: 0 0 8px currentColor;
+}
+
+/* Подсветка активного пункта левого меню */
+.hud-nav-item.active {
+    position: relative;
+}
+
+.hud-nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 20%;
+    height: 60%;
+    width: 3px;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg, #00f0ff, #38bdf8);
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.8);
+    animation: gsCardReveal 0.25s var(--ease-out-expo) both;
+}
+
+/* Плавное открытие lightbox-картинок */
+@keyframes gsLightboxZoom {
+    0% {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+#imageLightboxModal img,
+.lightbox-img {
+    animation: gsLightboxZoom 0.3s var(--ease-out-expo) both;
+}
+
+/* Подсветка карточки создания поста при фокусе */
+.composer-card {
+    transition: border-color 0.26s ease, box-shadow 0.28s ease, transform 0.24s var(--ease-out-expo);
+}
+
+.composer-card:focus-within {
+    border-color: rgba(0, 240, 255, 0.45);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42), 0 0 20px rgba(0, 240, 255, 0.12);
+    transform: translateY(-1px);
+}
+
+/* Плавный ховер хэштегов */
+.hashtag-link {
+    transition: color 0.18s ease, text-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.hashtag-link:hover {
+    text-shadow: 0 0 10px rgba(0, 240, 255, 0.55);
+}
+
 /* Уважение системной настройки снижения движения */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {

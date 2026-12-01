@@ -14720,17 +14720,58 @@ document.addEventListener('DOMContentLoaded', () => {
         card.style.setProperty('--my', `${e.clientY - rect.top}px`);
     }, { passive: true });
 
-    // Эффект волны (Ripple) при клике по основным кнопкам
+    // Эффект волны (Ripple) при клике по основным кнопкам + салют частиц при лайке
     document.addEventListener('click', (e) => {
         const btn = e.target.closest('.btn-primary, .btn-vip-cta, .btn-vip-customize, .btn-hud-post');
-        if (!btn) return;
-        const rect = btn.getBoundingClientRect();
-        const wave = document.createElement('span');
-        wave.className = 'gs-ripple-wave';
-        wave.style.left = `${e.clientX - rect.left}px`;
-        wave.style.top = `${e.clientY - rect.top}px`;
-        btn.appendChild(wave);
-        setTimeout(() => wave.remove(), 600);
+        if (btn) {
+            const rect = btn.getBoundingClientRect();
+            const wave = document.createElement('span');
+            wave.className = 'gs-ripple-wave';
+            wave.style.left = `${e.clientX - rect.left}px`;
+            wave.style.top = `${e.clientY - rect.top}px`;
+            btn.appendChild(wave);
+            setTimeout(() => wave.remove(), 600);
+        }
+
+        const likeBtn = e.target.closest('.like-btn');
+        if (likeBtn && !likeBtn.classList.contains('liked')) {
+            const rect = likeBtn.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const colors = ['#ff0055', '#ff4d8d', '#ffd700', '#00f0ff', '#a855f7'];
+            for (let i = 0; i < 7; i++) {
+                const p = document.createElement('span');
+                p.className = 'gs-like-particle';
+                const angle = (Math.PI * 2 * i) / 7 + (Math.random() * 0.4 - 0.2);
+                const dist = 24 + Math.random() * 20;
+                p.style.left = `${cx}px`;
+                p.style.top = `${cy}px`;
+                p.style.color = colors[i % colors.length];
+                p.style.backgroundColor = colors[i % colors.length];
+                p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                p.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 650);
+            }
+        }
+    });
+
+    // Лёгкий 3D-наклон для карточек подарков, VIP-героя и визуальных тем
+    document.addEventListener('mousemove', (e) => {
+        const tiltEl = e.target.closest('.gift-card, .vip-pricing-hero, .vip-visual-card');
+        if (!tiltEl) return;
+        tiltEl.classList.add('gs-tilt-card');
+        const rect = tiltEl.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        tiltEl.style.transform = `perspective(800px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg) translateY(-3px)`;
+    }, { passive: true });
+
+    document.addEventListener('mouseout', (e) => {
+        const tiltEl = e.target.closest('.gift-card, .vip-pricing-hero, .vip-visual-card');
+        if (tiltEl && !tiltEl.contains(e.relatedTarget)) {
+            tiltEl.style.transform = '';
+        }
     });
 });
 
