@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v17">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v18">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -3333,7 +3333,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v17"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v18"></script>
 
 
 <!-- ==========================================
@@ -3931,7 +3931,7 @@
         <!-- Нижний бар: количество просмотров (для автора) -->
         <div class="story-stage-footer" id="storyStageFooter">
             <button type="button" class="story-views-pill" id="storyViewsPill" onclick="openStoryViewersModal(event)" style="display: none;">
-                <span>👁️ <span id="storyViewsCount">0</span> просмотров</span>
+                <span><span id="storyViewsCount">0</span> просмотров</span>
             </button>
         </div>
     </div>
@@ -3942,7 +3942,7 @@
     <div class="modal-card" style="max-width: 420px; width: 95%;">
         <button type="button" class="modal-close-btn" onclick="closeStoryViewersModal()" title="Закрыть">✕</button>
         <div class="modal-header">
-            <div class="modal-header-badge">👁️ ПРОСМОТРЫ ИСТОРИИ</div>
+            <div class="modal-header-badge">ПРОСМОТРЫ ИСТОРИИ</div>
             <h3>Кто посмотрел (<span id="storyViewersTotal">0</span>)</h3>
         </div>
         <div class="story-viewers-list" id="storyViewersList" style="max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 1rem;"></div>

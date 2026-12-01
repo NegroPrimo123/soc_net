@@ -9828,14 +9828,18 @@ function renderChannelDetailPage(ch) {
     document.getElementById('channelHeroSubscribers').textContent = `👥 ${ch.subscribers_count || 0} ${pluralizeMembers(ch.subscribers_count || 0)}`;
     document.getElementById('channelHeroDesc').textContent = ch.description || 'У канала пока нет описания';
 
-    const heroCard = document.getElementById('channelHeroCard') || document.querySelector('#channelDetailSection .channel-hero-card');
+    const heroCard = document.getElementById('channelPageHero') || document.querySelector('#channelDetailSection .channel-page-hero');
+    const detailSection = document.getElementById('channelDetailSection');
+    const channelAccent = ch.accent_color || '#00f0ff';
+    if (detailSection) {
+        detailSection.style.setProperty('--channel-accent', channelAccent);
+    }
     if (heroCard) {
         const themes = ['channel-theme-neon-grid', 'channel-theme-obsidian-gold', 'channel-theme-celestial-aurora', 'channel-theme-crimson-pulse', 'channel-theme-emerald-matrix', 'channel-theme-cyber-ice'];
         themes.forEach(t => heroCard.classList.remove(t));
-        if (ch.theme && ch.theme !== 'default') {
-            heroCard.classList.add(`channel-theme-${ch.theme}`);
-        }
-        heroCard.style.setProperty('--channel-accent', ch.accent_color || '#00f0ff');
+        const themeName = (ch.theme && ch.theme !== 'default') ? ch.theme : 'neon-grid';
+        heroCard.classList.add(`channel-theme-${themeName}`);
+        heroCard.style.setProperty('--channel-accent', channelAccent);
     }
 
     const avatarImg = document.getElementById('channelHeroAvatar');
