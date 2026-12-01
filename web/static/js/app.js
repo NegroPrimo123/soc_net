@@ -14773,5 +14773,44 @@ document.addEventListener('DOMContentLoaded', () => {
             tiltEl.style.transform = '';
         }
     });
+
+    // Гарантированный клик по картинкам в постах (Lightbox)
+    document.addEventListener('click', (e) => {
+        const mediaImg = e.target.closest('.post-media img');
+        if (mediaImg && !mediaImg.getAttribute('onclick') && typeof openImageLightbox === 'function') {
+            openImageLightbox(mediaImg.src, 'Изображение публикации');
+        }
+
+        const sendBtn = e.target.closest('.btn-chat-send-circle, #btnSendChannelMessage');
+        if (sendBtn) {
+            sendBtn.classList.remove('gs-sending');
+            void sendBtn.offsetWidth;
+            sendBtn.classList.add('gs-sending');
+            setTimeout(() => sendBtn.classList.remove('gs-sending'), 560);
+        }
+    });
+
+    // Анимация запуска самолётика при отправке сообщения по Enter
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.target && e.target.id === 'chatMessageInput') {
+                const sendBtn = document.getElementById('chatSendBtn');
+                if (sendBtn && e.target.value.trim()) {
+                    sendBtn.classList.remove('gs-sending');
+                    void sendBtn.offsetWidth;
+                    sendBtn.classList.add('gs-sending');
+                    setTimeout(() => sendBtn.classList.remove('gs-sending'), 560);
+                }
+            } else if (e.target && e.target.id === 'channelChatMessageInput') {
+                const sendBtn = document.getElementById('btnSendChannelMessage');
+                if (sendBtn && e.target.value.trim()) {
+                    sendBtn.classList.remove('gs-sending');
+                    void sendBtn.offsetWidth;
+                    sendBtn.classList.add('gs-sending');
+                    setTimeout(() => sendBtn.classList.remove('gs-sending'), 560);
+                }
+            }
+        }
+    });
 });
 

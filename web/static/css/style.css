@@ -11468,13 +11468,15 @@ input:checked + .toggle-slider:before {
     object-fit: cover;
 }
 
-/* Кликабельность картинок в постах (Lightbox зум) */
+/* Кликабельность картинок в постах (без зума и без изменения цвета при наведении) */
+.post-media {
+    position: relative;
+    z-index: 2;
+}
 .post-media img {
     cursor: zoom-in !important;
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease !important;
-}
-.post-media img:hover {
-    filter: brightness(1.06) drop-shadow(0 0 12px rgba(0, 240, 255, 0.25));
+    position: relative;
+    z-index: 2;
 }
 
 /* Composer live link preview box */
@@ -13125,17 +13127,11 @@ html {
     animation: gsCardReveal 0.42s var(--ease-out-expo) both;
 }
 
-/* Плавное увеличение медиа-картинок в постах */
-.post-image-wrap img,
-.post-media img,
-.post-card .post-image {
-    transition: transform 0.38s var(--ease-out-expo), filter 0.3s ease;
-}
-
-.post-image-wrap:hover img,
-.post-media:hover img,
-.post-card .post-image:hover {
-    transform: scale(1.015);
+/* Картинки в постах остаются статичными по размеру и цвету при наведении */
+.post-image-wrap,
+.post-media {
+    position: relative;
+    z-index: 2;
 }
 
 /* Анимация лайка */
@@ -13539,6 +13535,88 @@ textarea.form-control,
 
 .hashtag-link:hover {
     text-shadow: 0 0 10px rgba(0, 240, 255, 0.55);
+}
+
+/* ==========================================================================
+   АНИМАЦИИ ОТПРАВКИ СООБЩЕНИЙ (ЗАПУСК САМОЛЁТИКА, ИМПУЛЬС И ВХОД ПУЗЫРЯ)
+   ========================================================================== */
+@keyframes gsPlaneLaunch {
+    0% {
+        transform: translate(0, 0) scale(1) rotate(0deg);
+        opacity: 1;
+    }
+    40% {
+        transform: translate(16px, -16px) scale(0.85) rotate(-8deg);
+        opacity: 0;
+    }
+    41% {
+        transform: translate(-14px, 14px) scale(0.75) rotate(6deg);
+        opacity: 0;
+    }
+    100% {
+        transform: translate(0, 0) scale(1) rotate(0deg);
+        opacity: 1;
+    }
+}
+
+@keyframes gsSendPulseRing {
+    0% {
+        box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.65);
+    }
+    100% {
+        box-shadow: 0 0 0 16px rgba(0, 240, 255, 0);
+    }
+}
+
+@keyframes gsSentBubbleIn {
+    0% {
+        opacity: 0;
+        transform: translate3d(18px, 12px, 0) scale(0.92);
+    }
+    65% {
+        opacity: 1;
+        transform: translate3d(-2px, -2px, 0) scale(1.01);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+.btn-chat-send-circle .send-plane-icon,
+#btnSendChannelMessage svg {
+    transition: transform 0.22s var(--ease-spring);
+}
+
+.btn-chat-send-circle:hover .send-plane-icon,
+#btnSendChannelMessage:hover svg {
+    transform: translate(2px, -2px) scale(1.06);
+}
+
+.btn-chat-send-circle.gs-sending,
+#btnSendChannelMessage.gs-sending {
+    animation: gsSendPulseRing 0.55s var(--ease-out-expo);
+}
+
+.btn-chat-send-circle.gs-sending .send-plane-icon,
+#btnSendChannelMessage.gs-sending svg {
+    animation: gsPlaneLaunch 0.52s var(--ease-out-expo) both;
+}
+
+.chat-input-bar,
+.channel-chat-input-bar {
+    transition: border-color 0.24s ease, box-shadow 0.26s ease;
+}
+
+.chat-input-bar:focus-within,
+.channel-chat-input-bar:focus-within {
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.14);
+}
+
+.chat-message-row.own-message,
+.message-bubble.own,
+.dm-message-item.own {
+    animation: gsSentBubbleIn 0.34s var(--ease-out-expo) both;
 }
 
 /* Уважение системной настройки снижения движения */
