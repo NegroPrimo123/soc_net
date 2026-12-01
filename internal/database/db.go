@@ -650,6 +650,37 @@ func migrate(db *sql.DB) error {
 		PRIMARY KEY (channel_id, user_id)
 	);
 	CREATE INDEX IF NOT EXISTS idx_channel_bans_channel ON channel_bans(channel_id);
+
+	ALTER TABLE channels ADD COLUMN IF NOT EXISTS accent_color VARCHAR(20) DEFAULT '#00f0ff';
+	ALTER TABLE channels ADD COLUMN IF NOT EXISTS theme VARCHAR(40) DEFAULT 'default';
+	ALTER TABLE channels ADD COLUMN IF NOT EXISTS badge_icon VARCHAR(20) DEFAULT '📢';
+
+	UPDATE channels SET
+		accent_color = CASE (id % 6)
+			WHEN 0 THEN '#00f0ff'
+			WHEN 1 THEN '#ffd700'
+			WHEN 2 THEN '#a855f7'
+			WHEN 3 THEN '#ff2a6d'
+			WHEN 4 THEN '#10b981'
+			ELSE '#38bdf8'
+		END,
+		theme = CASE (id % 6)
+			WHEN 0 THEN 'neon-grid'
+			WHEN 1 THEN 'obsidian-gold'
+			WHEN 2 THEN 'celestial-aurora'
+			WHEN 3 THEN 'crimson-pulse'
+			WHEN 4 THEN 'emerald-matrix'
+			ELSE 'cyber-ice'
+		END,
+		badge_icon = CASE (id % 6)
+			WHEN 0 THEN '⚡'
+			WHEN 1 THEN '👑'
+			WHEN 2 THEN '🔮'
+			WHEN 3 THEN '🔥'
+			WHEN 4 THEN '🌿'
+			ELSE '💎'
+		END
+	WHERE COALESCE(theme, '') = '' OR theme = 'default';
 	`
 	_, err = db.Exec(newFeaturesMigrations)
 	if err != nil {

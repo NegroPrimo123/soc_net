@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v15">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v16">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
@@ -2390,28 +2390,9 @@
             ========================================== -->
             <div id="showcaseView" class="view-panel" style="display: none;">
                 <div class="vault-container">
-
-
-                    <!-- Вкладки витрины: Каталог 9 артефактов / Врученные подарки -->
-                    <div class="feed-filter-bar" style="margin-bottom: 1.5rem;">
-                        <div class="segmented-control">
-                            <button class="seg-btn active" id="tabVaultCatalog" onclick="switchVaultTab('catalog')">
-                                <span>✦ Каталог всех 9 артефактов</span>
-                            </button>
-                            <button class="seg-btn" id="tabVaultHistory" onclick="switchVaultTab('history')">
-                                <span>🎁 Недавно подаренные</span>
-                            </button>
-                        </div>
-                    </div>
-
                     <!-- Каталог всех 9 артефактов из Подарки_для_соцсети -->
                     <div class="artifacts-grid" id="vaultCatalogGrid">
                         <!-- 9 карточек артефактов генерируются через renderVaultCatalog() -->
-                    </div>
-
-                    <!-- Лента недавно полученных подарков -->
-                    <div class="artifacts-grid" id="globalShowcaseGrid" style="display: none;">
-                        <!-- Недавно подаренные -->
                     </div>
                 </div>
             </div>
@@ -3352,7 +3333,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v15"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v16"></script>
 
 
 <!-- ==========================================
@@ -3507,6 +3488,36 @@
                     <input type="text" id="editChannelBannerUrl" placeholder="URL баннера">
                     <button type="button" class="btn btn-outline btn-xs" onclick="document.getElementById('editChannelBannerFile').click()">📁 Сменить баннер</button>
                     <input type="file" id="editChannelBannerFile" style="display: none;" accept="image/*" onchange="handleUploadChannelBanner(event, 'edit')">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                    <label>🎨 Тема канала</label>
+                    <select id="editChannelTheme" class="form-control">
+                        <option value="neon-grid">⚡ Неоновая сетка</option>
+                        <option value="obsidian-gold">👑 Обсидиан и Золото</option>
+                        <option value="celestial-aurora">🔮 Астральное сияние</option>
+                        <option value="crimson-pulse">🔥 Багровый импульс</option>
+                        <option value="emerald-matrix">🌿 Изумрудный матрикс</option>
+                        <option value="cyber-ice">💎 Ледяной кибер</option>
+                        <option value="default">⚪ Стандартная</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>🏷️ Значок и акцент</label>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <select id="editChannelBadgeIcon" class="form-control" style="flex: 1;">
+                            <option value="📢">📢 Рупор</option>
+                            <option value="⚡">⚡ Молния</option>
+                            <option value="👑">👑 Корона</option>
+                            <option value="🔮">🔮 Астрал</option>
+                            <option value="🔥">🔥 Пламя</option>
+                            <option value="🌿">🌿 Матрикс</option>
+                            <option value="💎">💎 Алмаз</option>
+                            <option value="🛸">🛸 Кибер</option>
+                        </select>
+                        <input type="color" id="editChannelAccentColor" value="#00f0ff" style="width: 40px; height: 38px; padding: 2px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); background: #0f172a; cursor: pointer;" title="Акцентный цвет канала">
+                    </div>
                 </div>
             </div>
             <div class="modal-actions-row" style="margin-top: 1.2rem; display: flex; justify-content: space-between; align-items: center;">
@@ -3725,10 +3736,11 @@
                     <div class="story-studio-phone" id="storyMiniPreview">
                         <div class="story-studio-phone-notch"></div>
                         <img id="storyPreviewImg" src="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; pointer-events: none;">
-                        <div id="storyPreviewGradientOverlay" style="position: absolute; inset: 0; background: rgba(0,0,0,0.25); pointer-events: none;"></div>
-                        <div id="storyPreviewSticker" class="story-floating-sticker" style="display: none; position: absolute; top: 20px; right: 20px; font-size: 2rem; z-index: 6; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.6)); cursor: grab; user-select: none;"></div>
-                        <div id="storyPreviewCaption" class="story-font-cyber story-text-style-pill story-text-size-md story-text-pos-bottom" style="position: relative; z-index: 5; color: #fff; font-weight: 700; font-size: 1rem; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,0.8); word-break: break-word; cursor: grab; user-select: none;">Ваша история</div>
+                        <div id="storyPreviewGradientOverlay" style="position: absolute; inset: 0; background: rgba(0,0,0,0.22); pointer-events: none;"></div>
+                        <div id="storyPreviewSticker" class="story-floating-sticker" style="display: none; position: absolute; top: 20px; right: 20px; font-size: 2rem; z-index: 11; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.6)); cursor: grab; user-select: none; touch-action: none;"></div>
+                        <div id="storyPreviewCaption" class="story-font-cyber story-text-style-pill story-text-size-md story-text-pos-bottom" style="z-index: 10; color: #fff; font-weight: 700; font-size: 1rem; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,0.8); word-break: break-word; cursor: grab; user-select: none; touch-action: none;">Ваша история</div>
                     </div>
+                    <div class="story-studio-drag-hint">✋ Перетаскивайте текст и стикер курсором</div>
                     <div style="font-size: 0.74rem; color: #38bdf8; text-align: center; margin-top: 8px; font-weight: 600;">🖐️ Перетаскивайте текст и стикеры курсором мыши прямо на холсте!</div>
                 </div>
 

@@ -467,6 +467,9 @@ type Channel struct {
 	Description      string    `json:"description"`
 	AvatarURL        string    `json:"avatar_url"`
 	BannerURL        string    `json:"banner_url"`
+	AccentColor      string    `json:"accent_color"`
+	Theme            string    `json:"theme"`
+	BadgeIcon        string    `json:"badge_icon"`
 	SubscribersCount int       `json:"subscribers_count"`
 	CreatedAt        time.Time `json:"created_at"`
 	IsCreator        bool      `json:"is_creator,omitempty"`
@@ -497,6 +500,9 @@ type UpdateChannelRequest struct {
 	Description string `json:"description"`
 	AvatarURL   string `json:"avatar_url,omitempty"`
 	BannerURL   string `json:"banner_url,omitempty"`
+	AccentColor string `json:"accent_color,omitempty"`
+	Theme       string `json:"theme,omitempty"`
+	BadgeIcon   string `json:"badge_icon,omitempty"`
 }
 
 type ChannelConversation struct {

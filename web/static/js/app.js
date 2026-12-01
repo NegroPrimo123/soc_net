@@ -9734,12 +9734,15 @@ function renderChannelsGrid(channels) {
 
     grid.innerHTML = channels.map(ch => {
         const bannerStyle = ch.banner_url ? `style="background-image: url('${escapeHtml(ch.banner_url)}');"` : '';
+        const themeClass = ch.theme ? `channel-theme-${escapeHtml(ch.theme)}` : 'channel-theme-neon-grid';
+        const accentColor = ch.accent_color || '#00f0ff';
+        const badgeIcon = ch.badge_icon || '📢';
         const isSub = !!ch.is_subscribed;
         const subBtnText = isSub ? '✓ Подписан' : '+ Подписаться';
         const subBtnClass = isSub ? 'btn-secondary' : 'btn-primary';
 
         return `
-            <div class="channel-grid-card" onclick="openChannelDetail(${ch.id})">
+            <div class="channel-grid-card ${themeClass}" style="--channel-accent: ${escapeHtml(accentColor)};" onclick="openChannelDetail(${ch.id})">
                 <div class="channel-card-banner" ${bannerStyle}>
                     <div class="channel-card-avatar-wrap">
                         <img src="${escapeHtml(ch.avatar_url || '/static/avatars/default_channel.svg')}" alt="Канал" class="channel-card-avatar">
@@ -9748,7 +9751,7 @@ function renderChannelsGrid(channels) {
                 <div class="channel-card-body">
                     <div class="channel-card-name-row">
                         <span class="channel-card-name" title="${escapeHtml(ch.name)}">${escapeHtml(ch.name)}</span>
-                        <span class="channel-badge">📢</span>
+                        <span class="channel-badge">${escapeHtml(badgeIcon)}</span>
                     </div>
                     <span class="channel-card-handle">${escapeHtml(ch.handle)}</span>
                     <span class="channel-card-subscribers">👥 ${ch.subscribers_count || 0} ${pluralizeMembers(ch.subscribers_count || 0)}</span>
@@ -9821,10 +9824,21 @@ function closeChannelDetail() {
 }
 
 function renderChannelDetailPage(ch) {
-    document.getElementById('channelHeroName').textContent = ch.name;
+    const badgeIcon = ch.badge_icon || '📢';
+    document.getElementById('channelHeroName').textContent = `${badgeIcon} ${ch.name}`;
     document.getElementById('channelHeroHandle').textContent = ch.handle;
     document.getElementById('channelHeroSubscribers').textContent = `👥 ${ch.subscribers_count || 0} ${pluralizeMembers(ch.subscribers_count || 0)}`;
     document.getElementById('channelHeroDesc').textContent = ch.description || 'У канала пока нет описания';
+
+    const heroCard = document.getElementById('channelHeroCard') || document.querySelector('#channelDetailSection .channel-hero-card');
+    if (heroCard) {
+        const themes = ['channel-theme-neon-grid', 'channel-theme-obsidian-gold', 'channel-theme-celestial-aurora', 'channel-theme-crimson-pulse', 'channel-theme-emerald-matrix', 'channel-theme-cyber-ice'];
+        themes.forEach(t => heroCard.classList.remove(t));
+        if (ch.theme && ch.theme !== 'default') {
+            heroCard.classList.add(`channel-theme-${ch.theme}`);
+        }
+        heroCard.style.setProperty('--channel-accent', ch.accent_color || '#00f0ff');
+    }
 
     const avatarImg = document.getElementById('channelHeroAvatar');
     if (avatarImg) avatarImg.src = ch.avatar_url || '/static/avatars/default_channel.svg';
@@ -10236,6 +10250,9 @@ function openEditChannelModal() {
     document.getElementById('editChannelDesc').value = currentChannelData.description || '';
     document.getElementById('editChannelAvatarUrl').value = currentChannelData.avatar_url || '';
     document.getElementById('editChannelBannerUrl').value = currentChannelData.banner_url || '';
+    if (document.getElementById('editChannelTheme')) document.getElementById('editChannelTheme').value = currentChannelData.theme || 'neon-grid';
+    if (document.getElementById('editChannelBadgeIcon')) document.getElementById('editChannelBadgeIcon').value = currentChannelData.badge_icon || '📢';
+    if (document.getElementById('editChannelAccentColor')) document.getElementById('editChannelAccentColor').value = currentChannelData.accent_color || '#00f0ff';
 
     const prev = document.getElementById('editChannelAvatarPreview');
     if (prev) prev.src = currentChannelData.avatar_url || '/static/avatars/default_channel.svg';
@@ -10254,6 +10271,9 @@ async function handleEditChannelSubmit(e) {
     const desc = document.getElementById('editChannelDesc')?.value.trim();
     const avatar = document.getElementById('editChannelAvatarUrl')?.value.trim();
     const banner = document.getElementById('editChannelBannerUrl')?.value.trim();
+    const theme = document.getElementById('editChannelTheme')?.value || 'default';
+    const badgeIcon = document.getElementById('editChannelBadgeIcon')?.value || '📢';
+    const accentColor = document.getElementById('editChannelAccentColor')?.value || '#00f0ff';
 
     try {
         const res = await fetch(`/api/channels/${currentChannelId}`, {
@@ -10263,7 +10283,10 @@ async function handleEditChannelSubmit(e) {
                 name: name,
                 description: desc,
                 avatar_url: avatar,
-                banner_url: banner
+                banner_url: banner,
+                theme: theme,
+                badge_icon: badgeIcon,
+                accent_color: accentColor
             })
         });
         if (!res.ok) {
@@ -12662,53 +12685,67 @@ function initStoryDraggableElements() {
     storyDraggablesInitialized = true;
 
     let activeDragTarget = null;
+    let activePointerId = null;
     let dragStartX = 0;
     let dragStartY = 0;
     let initialLeftPct = 50;
     let initialTopPct = 50;
 
     function startDrag(e, target, isSticker) {
+        if (e.button !== undefined && e.button !== 0) return;
         e.preventDefault();
         e.stopPropagation();
+
         activeDragTarget = target;
+        activePointerId = e.pointerId;
+        try { target.setPointerCapture(e.pointerId); } catch (_) {}
+
         const rect = previewContainer.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        dragStartX = clientX;
-        dragStartY = clientY;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
 
         const targetRect = target.getBoundingClientRect();
         const currentCenterX = (targetRect.left + targetRect.width / 2) - rect.left;
         const currentCenterY = (targetRect.top + targetRect.height / 2) - rect.top;
-        initialLeftPct = Math.max(8, Math.min(92, (currentCenterX / rect.width) * 100));
-        initialTopPct = Math.max(8, Math.min(92, (currentCenterY / rect.height) * 100));
+        initialLeftPct = rect.width > 0 ? Math.max(8, Math.min(92, (currentCenterX / rect.width) * 100)) : 50;
+        initialTopPct = rect.height > 0 ? Math.max(8, Math.min(92, (currentCenterY / rect.height) * 100)) : 50;
 
         target.style.cursor = 'grabbing';
         target.classList.add('is-dragging');
 
         if (isSticker) {
             storyCustomStickerPos = true;
+            storyStickerXPercent = initialLeftPct;
+            storyStickerYPercent = initialTopPct;
             document.querySelectorAll('.story-sticker-pos-btn').forEach(b => b.classList.remove('active'));
         } else {
             storyCustomTextPos = true;
+            storyTextXPercent = initialLeftPct;
+            storyTextYPercent = initialTopPct;
             document.querySelectorAll('.story-pos-btn').forEach(b => b.classList.remove('active'));
         }
 
-        window.addEventListener('mousemove', onDragMove);
-        window.addEventListener('touchmove', onDragMove, { passive: false });
-        window.addEventListener('mouseup', onDragEnd);
-        window.addEventListener('touchend', onDragEnd);
+        // Immediately anchor to explicit % coordinates so CSS preset classes stop fighting
+        target.classList.remove('story-text-pos-top', 'story-text-pos-middle', 'story-text-pos-bottom',
+            'story-sticker-pos-top-right', 'story-sticker-pos-top-left', 'story-sticker-pos-center',
+            'story-sticker-pos-bottom-left', 'story-sticker-pos-bottom-right');
+        target.style.position = 'absolute';
+        target.style.left = `${initialLeftPct.toFixed(1)}%`;
+        target.style.top = `${initialTopPct.toFixed(1)}%`;
+        target.style.bottom = 'auto';
+        target.style.right = 'auto';
+        target.style.transform = 'translate(-50%, -50%)';
     }
 
     function onDragMove(e) {
-        if (!activeDragTarget) return;
-        if (e.cancelable) e.preventDefault();
-        const rect = previewContainer.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        if (!activeDragTarget || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+        e.preventDefault();
 
-        const deltaXPct = ((clientX - dragStartX) / rect.width) * 100;
-        const deltaYPct = ((clientY - dragStartY) / rect.height) * 100;
+        const rect = previewContainer.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const deltaXPct = ((e.clientX - dragStartX) / rect.width) * 100;
+        const deltaYPct = ((e.clientY - dragStartY) / rect.height) * 100;
 
         const newXPct = Math.max(8, Math.min(92, initialLeftPct + deltaXPct));
         const newYPct = Math.max(8, Math.min(92, initialTopPct + deltaYPct));
@@ -12729,23 +12766,26 @@ function initStoryDraggableElements() {
         }
     }
 
-    function onDragEnd() {
-        if (activeDragTarget) {
-            activeDragTarget.style.cursor = 'grab';
-            activeDragTarget.classList.remove('is-dragging');
-            activeDragTarget = null;
+    function onDragEnd(e) {
+        if (!activeDragTarget) return;
+        if (activePointerId !== null) {
+            try { activeDragTarget.releasePointerCapture(activePointerId); } catch (_) {}
         }
-        window.removeEventListener('mousemove', onDragMove);
-        window.removeEventListener('touchmove', onDragMove);
-        window.removeEventListener('mouseup', onDragEnd);
-        window.removeEventListener('touchend', onDragEnd);
+        activeDragTarget.style.cursor = 'grab';
+        activeDragTarget.classList.remove('is-dragging');
+        activeDragTarget = null;
+        activePointerId = null;
     }
 
-    captionEl.addEventListener('mousedown', (e) => startDrag(e, captionEl, false));
-    captionEl.addEventListener('touchstart', (e) => startDrag(e, captionEl, false), { passive: false });
-
-    stickerEl.addEventListener('mousedown', (e) => startDrag(e, stickerEl, true));
-    stickerEl.addEventListener('touchstart', (e) => startDrag(e, stickerEl, true), { passive: false });
+    [
+        { el: captionEl, isSticker: false },
+        { el: stickerEl, isSticker: true }
+    ].forEach(({ el, isSticker }) => {
+        el.addEventListener('pointerdown', (e) => startDrag(e, el, isSticker));
+        el.addEventListener('pointermove', onDragMove);
+        el.addEventListener('pointerup', onDragEnd);
+        el.addEventListener('pointercancel', onDragEnd);
+    });
 }
 
 async function submitCreateStory(e) {
@@ -13967,9 +14007,10 @@ async function togglePostInCollection(colId, postId, currentlyIn) {
                 body: JSON.stringify({ post_id: postId })
             });
             if (!res.ok) throw new Error('Ошибка сохранения в подборку');
+            updatePostBookmarkUI(postId, true);
             showToast('📌 Сохранено в подборку!', 'success');
         }
-        openSaveToCollectionModal(postId); // обновляем чекбокс
+        await openSaveToCollectionModal(postId); // обновляем чекбокс и статус кнопки
     } catch (err) {
         showToast(err.message, 'error');
     }
@@ -14004,13 +14045,16 @@ async function submitQuickCreateCollection() {
 
         // Сохраняем пост в созданную подборку
         if (postIdInput && postIdInput.value) {
-            await fetch(`/api/collections/${newCol.id}/posts`, {
+            const targetPostId = parseInt(postIdInput.value, 10);
+            const addRes = await fetch(`/api/collections/${newCol.id}/posts`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ post_id: parseInt(postIdInput.value, 10) })
+                body: JSON.stringify({ post_id: targetPostId })
             });
+            if (!addRes.ok) throw new Error('Подборка создана, но не удалось добавить пост');
+            updatePostBookmarkUI(targetPostId, true);
             showToast(`📌 Подборка создана и пост сохранен!`, 'success');
-            openSaveToCollectionModal(parseInt(postIdInput.value, 10));
+            await openSaveToCollectionModal(targetPostId);
         }
         titleInput.value = '';
         toggleQuickCreateCollectionForm();
@@ -14896,16 +14940,17 @@ function scrollToComment(commentId) {
 }
 
 function updatePostBookmarkUI(postId, isSaved) {
-    const btn = document.getElementById(`bookmark-btn-${postId}`);
-    if (!btn) return;
-    btn.classList.toggle('saved', !!isSaved);
-    btn.title = isSaved ? 'Сохранено в подборку' : 'Сохранить в подборку';
-    btn.innerHTML = `
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-        </svg>
-        ${isSaved ? '<span class="bookmark-saved-label">В подборке</span>' : ''}
-    `;
+    const btns = document.querySelectorAll(`[id="bookmark-btn-${postId}"]`);
+    btns.forEach(btn => {
+        btn.classList.toggle('saved', !!isSaved);
+        btn.title = isSaved ? 'Сохранено в подборку' : 'Сохранить в подборку';
+        btn.innerHTML = `
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+            ${isSaved ? '<span class="bookmark-saved-label">В подборке</span>' : ''}
+        `;
+    });
 }
 
 // ==========================================
