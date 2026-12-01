@@ -2756,14 +2756,14 @@ function navigateTo(view, userId = null) {
         if (btn) btn.classList.add('active');
         const uid = (view === 'my-profile') ? window.CURRENT_USER_ID : (userId || window.CURRENT_USER_ID);
         currentProfileUserId = uid;
-        navLoadTimer = setTimeout(() => loadUserProfile(uid), 60);
+        loadUserProfile(uid);
         try { window.history.replaceState({}, '', `/?view=profile&user=${uid}`); } catch (_) {}
     } else if (view === 'showcase') {
         activeViewEl = document.getElementById('showcaseView');
         if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
         const btn = document.getElementById('tabNavGifts');
         if (btn) btn.classList.add('active');
-        navLoadTimer = setTimeout(() => loadShowcaseGifts(), 60);
+        loadShowcaseGifts();
         try { window.history.replaceState({}, '', '/?view=showcase'); } catch (_) {}
     } else if (view === 'messages') {
         if (!window.IS_AUTHENTICATED && !window.CURRENT_USER_ID) {
@@ -2775,20 +2775,20 @@ function navigateTo(view, userId = null) {
         if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
         const btn = document.getElementById('tabNavMessages');
         if (btn) btn.classList.add('active');
-        navLoadTimer = setTimeout(() => switchChatScope('direct'), 60);
+        switchChatScope('direct');
         try { window.history.replaceState({}, '', '/?view=messages'); } catch (_) {}
     } else if (view === 'channels') {
         activeViewEl = document.getElementById('channelsView');
         if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
         const btn = document.getElementById('tabNavChannels');
         if (btn) btn.classList.add('active');
-        navLoadTimer = setTimeout(() => loadChannels(), 60);
+        loadChannels();
     } else if (view === 'achievements') {
         activeViewEl = document.getElementById('achievementsView');
         if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
         const btn = document.getElementById('tabNavAchievements');
         if (btn) btn.classList.add('active');
-        navLoadTimer = setTimeout(() => loadAchievements(userId), 60);
+        loadAchievements(userId);
         try { window.history.replaceState({}, '', `/?view=achievements`); } catch (_) {}
     } else if (view === 'channel-messages') {
         activeViewEl = document.getElementById('channelMessagesView');
@@ -2796,24 +2796,22 @@ function navigateTo(view, userId = null) {
         const btn = document.getElementById('tabNavChannels');
         if (btn) btn.classList.add('active');
         if (userId) {
-            navLoadTimer = setTimeout(() => initChannelMessagesView(userId), 60);
+            initChannelMessagesView(userId);
         }
     } else if (view === 'graph') {
         activeViewEl = document.getElementById('socialGraphView');
         if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
         const btn = document.getElementById('tabNavGraph');
         if (btn) btn.classList.add('active');
-        navLoadTimer = setTimeout(() => initSocialGraph(), 80);
+        initSocialGraph();
         try { window.history.replaceState({}, '', `/?view=graph`); } catch (_) {}
     } else if (view === 'federation') {
         activeViewEl = document.getElementById('federationView');
         if (activeViewEl) { activeViewEl.style.display = 'block'; activeViewEl.classList.add('active'); }
         const btn = document.getElementById('tabNavFederation');
         if (btn) btn.classList.add('active');
-        navLoadTimer = setTimeout(() => {
-            loadFederationNodes();
-            loadFederationActivity();
-        }, 60);
+        loadFederationNodes();
+        loadFederationActivity();
         try { window.history.replaceState({}, '', `/?view=federation`); } catch (_) {}
     } else if (view === 'collection') {
         activeViewEl = document.getElementById('collectionView');
@@ -12686,10 +12684,16 @@ function initStoryDraggableElements() {
 
     let activeDragTarget = null;
     let activePointerId = null;
+    let cachedRect = null;
     let dragStartX = 0;
     let dragStartY = 0;
     let initialLeftPct = 50;
     let initialTopPct = 50;
+    let currentXPct = 50;
+    let currentYPct = 50;
+    let pendingDxPx = 0;
+    let pendingDyPx = 0;
+    let dragRafId = null;
 
     function startDrag(e, target, isSticker) {
         if (e.button !== undefined && e.button !== 0) return;
@@ -12700,15 +12704,19 @@ function initStoryDraggableElements() {
         activePointerId = e.pointerId;
         try { target.setPointerCapture(e.pointerId); } catch (_) {}
 
-        const rect = previewContainer.getBoundingClientRect();
+        cachedRect = previewContainer.getBoundingClientRect();
         dragStartX = e.clientX;
         dragStartY = e.clientY;
 
         const targetRect = target.getBoundingClientRect();
-        const currentCenterX = (targetRect.left + targetRect.width / 2) - rect.left;
-        const currentCenterY = (targetRect.top + targetRect.height / 2) - rect.top;
-        initialLeftPct = rect.width > 0 ? Math.max(8, Math.min(92, (currentCenterX / rect.width) * 100)) : 50;
-        initialTopPct = rect.height > 0 ? Math.max(8, Math.min(92, (currentCenterY / rect.height) * 100)) : 50;
+        const currentCenterX = (targetRect.left + targetRect.width / 2) - cachedRect.left;
+        const currentCenterY = (targetRect.top + targetRect.height / 2) - cachedRect.top;
+        initialLeftPct = cachedRect.width > 0 ? Math.max(8, Math.min(92, (currentCenterX / cachedRect.width) * 100)) : 50;
+        initialTopPct = cachedRect.height > 0 ? Math.max(8, Math.min(92, (currentCenterY / cachedRect.height) * 100)) : 50;
+        currentXPct = initialLeftPct;
+        currentYPct = initialTopPct;
+        pendingDxPx = 0;
+        pendingDyPx = 0;
 
         target.style.cursor = 'grabbing';
         target.classList.add('is-dragging');
@@ -12725,7 +12733,6 @@ function initStoryDraggableElements() {
             document.querySelectorAll('.story-pos-btn').forEach(b => b.classList.remove('active'));
         }
 
-        // Immediately anchor to explicit % coordinates so CSS preset classes stop fighting
         target.classList.remove('story-text-pos-top', 'story-text-pos-middle', 'story-text-pos-bottom',
             'story-sticker-pos-top-right', 'story-sticker-pos-top-left', 'story-sticker-pos-center',
             'story-sticker-pos-bottom-left', 'story-sticker-pos-bottom-right');
@@ -12734,47 +12741,63 @@ function initStoryDraggableElements() {
         target.style.top = `${initialTopPct.toFixed(1)}%`;
         target.style.bottom = 'auto';
         target.style.right = 'auto';
-        target.style.transform = 'translate(-50%, -50%)';
+        target.style.transform = 'translate3d(-50%, -50%, 0)';
+    }
+
+    function applyDragFrame() {
+        dragRafId = null;
+        if (!activeDragTarget) return;
+        activeDragTarget.style.transform = `translate3d(calc(-50% + ${pendingDxPx.toFixed(1)}px), calc(-50% + ${pendingDyPx.toFixed(1)}px), 0)`;
     }
 
     function onDragMove(e) {
         if (!activeDragTarget || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+        if (!cachedRect || !cachedRect.width || !cachedRect.height) return;
         e.preventDefault();
 
-        const rect = previewContainer.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
+        const rawDx = e.clientX - dragStartX;
+        const rawDy = e.clientY - dragStartY;
 
-        const deltaXPct = ((e.clientX - dragStartX) / rect.width) * 100;
-        const deltaYPct = ((e.clientY - dragStartY) / rect.height) * 100;
+        const newXPct = Math.max(8, Math.min(92, initialLeftPct + (rawDx / cachedRect.width) * 100));
+        const newYPct = Math.max(8, Math.min(92, initialTopPct + (rawDy / cachedRect.height) * 100));
 
-        const newXPct = Math.max(8, Math.min(92, initialLeftPct + deltaXPct));
-        const newYPct = Math.max(8, Math.min(92, initialTopPct + deltaYPct));
+        currentXPct = newXPct;
+        currentYPct = newYPct;
+        pendingDxPx = ((newXPct - initialLeftPct) / 100) * cachedRect.width;
+        pendingDyPx = ((newYPct - initialTopPct) / 100) * cachedRect.height;
 
-        activeDragTarget.style.position = 'absolute';
-        activeDragTarget.style.left = `${newXPct.toFixed(1)}%`;
-        activeDragTarget.style.top = `${newYPct.toFixed(1)}%`;
-        activeDragTarget.style.bottom = 'auto';
-        activeDragTarget.style.right = 'auto';
-        activeDragTarget.style.transform = 'translate(-50%, -50%)';
-
-        if (activeDragTarget === stickerEl) {
-            storyStickerXPercent = newXPct;
-            storyStickerYPercent = newYPct;
-        } else {
-            storyTextXPercent = newXPct;
-            storyTextYPercent = newYPct;
+        if (!dragRafId) {
+            dragRafId = window.requestAnimationFrame(applyDragFrame);
         }
     }
 
     function onDragEnd(e) {
         if (!activeDragTarget) return;
+        if (dragRafId) {
+            window.cancelAnimationFrame(dragRafId);
+            dragRafId = null;
+        }
         if (activePointerId !== null) {
             try { activeDragTarget.releasePointerCapture(activePointerId); } catch (_) {}
         }
+
+        activeDragTarget.style.left = `${currentXPct.toFixed(1)}%`;
+        activeDragTarget.style.top = `${currentYPct.toFixed(1)}%`;
+        activeDragTarget.style.transform = 'translate(-50%, -50%)';
         activeDragTarget.style.cursor = 'grab';
         activeDragTarget.classList.remove('is-dragging');
+
+        if (activeDragTarget === stickerEl) {
+            storyStickerXPercent = currentXPct;
+            storyStickerYPercent = currentYPct;
+        } else {
+            storyTextXPercent = currentXPct;
+            storyTextYPercent = currentYPct;
+        }
+
         activeDragTarget = null;
         activePointerId = null;
+        cachedRect = null;
     }
 
     [

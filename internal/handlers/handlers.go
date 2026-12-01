@@ -195,12 +195,6 @@ func (h *Handler) Index(w http.ResponseWriter, r *http.Request) {
 	searchQuery := strings.TrimSpace(r.URL.Query().Get("q"))
 	tagQuery := strings.TrimSpace(r.URL.Query().Get("tag"))
 
-	users, err := h.userRepo.GetAll(currentUserID)
-	if err != nil {
-		http.Error(w, "Failed to load users: "+err.Error(), http.StatusInternalServerError)
-		return
-	}
-
 	// Первичная загрузка страницы: первые 10 постов
 	posts, err := h.postRepo.GetFeed(currentUserID, feedType, searchQuery, tagQuery, 10, 0)
 	if err != nil {
@@ -209,19 +203,19 @@ func (h *Handler) Index(w http.ResponseWriter, r *http.Request) {
 	}
 
 	unreadMessagesCount := 0
-	if h.messageRepo != nil && currentUser != nil {
+	if h.messageRepo != nil && currentUser != nil && currentUser.ID > 0 {
 		unreadMessagesCount, _ = h.messageRepo.GetUnreadCount(currentUser.ID)
 	}
 
 	unreadNotifsCount := 0
-	if h.notifRepo != nil && currentUser != nil {
+	if h.notifRepo != nil && currentUser != nil && currentUser.ID > 0 {
 		unreadNotifsCount, _ = h.notifRepo.GetUnreadCount(currentUser.ID)
 	}
 
 	data := map[string]interface{}{
 		"CurrentUser":         currentUser,
 		"IsAuthenticated":     isAuthenticated,
-		"Users":               users,
+		"Users":               []models.User{},
 		"Posts":               posts,
 		"FeedType":            feedType,
 		"SearchQuery":         searchQuery,

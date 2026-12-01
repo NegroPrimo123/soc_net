@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v16">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v17">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
 </head>
 <body data-theme="cyberpunk">
@@ -909,10 +909,10 @@
 
                     <label style="margin-top: 0.6rem; display: block; font-size: 0.82rem; color: var(--text-dim);">Готовые киберпанк-пресеты обложки в 1 клик:</label>
                     <div class="banner-presets-grid">
-                        <div class="banner-preset-thumb" style="background-image: url('https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&q=80');" title="Киберпанк Найт-Сити" onclick="setBannerPreset('https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&q=80')"></div>
-                        <div class="banner-preset-thumb" style="background-image: url('https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800&q=80');" title="Неоновая сетка Matrix" onclick="setBannerPreset('https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800&q=80')"></div>
-                        <div class="banner-preset-thumb" style="background-image: url('https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80');" title="Микрочипы и квантовое ядро" onclick="setBannerPreset('https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80')"></div>
-                        <div class="banner-preset-thumb" style="background-image: url('https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&q=80');" title="Ретро Синтвейв 80s" onclick="setBannerPreset('https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&q=80')"></div>
+                        <div class="banner-preset-thumb" style="background: linear-gradient(135deg, #090d16 0%, #1e1b4b 50%, #00f0ff 100%);" title="Киберпанк Найт-Сити" onclick="setBannerPreset('linear-gradient(135deg, #090d16 0%, #1e1b4b 50%, #00f0ff 100%)')"></div>
+                        <div class="banner-preset-thumb" style="background: linear-gradient(135deg, #042f2e 0%, #065f46 55%, #10b981 100%);" title="Неоновая сетка Matrix" onclick="setBannerPreset('linear-gradient(135deg, #042f2e 0%, #065f46 55%, #10b981 100%)')"></div>
+                        <div class="banner-preset-thumb" style="background: linear-gradient(135deg, #082f49 0%, #0284c7 55%, #38bdf8 100%);" title="Микрочипы и квантовое ядро" onclick="setBannerPreset('linear-gradient(135deg, #082f49 0%, #0284c7 55%, #38bdf8 100%)')"></div>
+                        <div class="banner-preset-thumb" style="background: linear-gradient(135deg, #311042 0%, #9f1239 55%, #f43f5e 100%);" title="Ретро Синтвейв 80s" onclick="setBannerPreset('linear-gradient(135deg, #311042 0%, #9f1239 55%, #f43f5e 100%)')"></div>
                         <div class="banner-preset-thumb" style="background-image: url('/uploads/ithaqua_6388aa602b3b6e36c0ccba4e32cd82dd.jpg');" title="Итаква • Без маски" onclick="setBannerPreset('/uploads/ithaqua_6388aa602b3b6e36c0ccba4e32cd82dd.jpg')"></div>
                         <div class="banner-preset-thumb" style="background-image: url('/uploads/ithaqua_f292c2602f0f8c85327e7e458b25d116.jpg');" title="Итаква • Боевая стойка" onclick="setBannerPreset('/uploads/ithaqua_f292c2602f0f8c85327e7e458b25d116.jpg')"></div>
                         <div class="banner-preset-thumb" style="background-image: url('/uploads/ithaqua_ff8cc7d545cedab20da705892775673c.jpg');" title="Итаква • Золотой венец" onclick="setBannerPreset('/uploads/ithaqua_ff8cc7d545cedab20da705892775673c.jpg')"></div>
@@ -3333,7 +3333,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v16"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v17"></script>
 
 
 <!-- ==========================================
@@ -3740,8 +3740,6 @@
                         <div id="storyPreviewSticker" class="story-floating-sticker" style="display: none; position: absolute; top: 20px; right: 20px; font-size: 2rem; z-index: 11; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.6)); cursor: grab; user-select: none; touch-action: none;"></div>
                         <div id="storyPreviewCaption" class="story-font-cyber story-text-style-pill story-text-size-md story-text-pos-bottom" style="z-index: 10; color: #fff; font-weight: 700; font-size: 1rem; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,0.8); word-break: break-word; cursor: grab; user-select: none; touch-action: none;">Ваша история</div>
                     </div>
-                    <div class="story-studio-drag-hint">✋ Перетаскивайте текст и стикер курсором</div>
-                    <div style="font-size: 0.74rem; color: #38bdf8; text-align: center; margin-top: 8px; font-weight: 600;">🖐️ Перетаскивайте текст и стикеры курсором мыши прямо на холсте!</div>
                 </div>
 
                 <!-- Правая колонка: Удобная панель инструментов -->
