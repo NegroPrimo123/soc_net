@@ -14213,3 +14213,73 @@ textarea.form-control,
 
 
 
+
+/* ==========================================================================
+   DIY PROFILE STUDIO (CUSTOM COLORS, FRAMES, PATTERNS & ANIMATIONS)
+   ========================================================================== */
+@keyframes breatheAura {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.045); filter: brightness(1.18); }
+}
+
+@keyframes diyPatternDrift {
+    0% { background-position: 0 0; }
+    100% { background-position: 120px 120px; }
+}
+
+@keyframes diyCardPulse {
+    0%, 100% { filter: drop-shadow(0 0 8px var(--diy-glow-color, rgba(0, 240, 255, 0.35))); }
+    50% { filter: drop-shadow(0 0 22px var(--diy-glow-color, rgba(0, 240, 255, 0.85))); }
+}
+
+@keyframes diyCardAurora {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes diyCardBreathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.012); }
+}
+
+@keyframes diyCardFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+}
+
+@keyframes diyCardGlitch {
+    0%, 92%, 100% { transform: translate(0, 0); filter: none; }
+    94% { transform: translate(-2px, 1px); filter: hue-rotate(35deg); }
+    96% { transform: translate(2px, -1px); filter: hue-rotate(-35deg); }
+    98% { transform: translate(-1px, 0); }
+}
+
+.diy-pattern-layer {
+    position: relative;
+}
+
+.diy-anim-drift {
+    animation: diyPatternDrift var(--diy-anim-speed, 6s) linear infinite;
+}
+
+.diy-card-anim-pulse {
+    animation: diyCardPulse var(--diy-anim-speed, 4s) ease-in-out infinite;
+}
+
+.diy-card-anim-aurora {
+    background-size: 200% 200% !important;
+    animation: diyCardAurora var(--diy-anim-speed, 6s) ease infinite;
+}
+
+.diy-card-anim-breathe {
+    animation: diyCardBreathe var(--diy-anim-speed, 4s) ease-in-out infinite;
+}
+
+.diy-card-anim-float {
+    animation: diyCardFloat var(--diy-anim-speed, 4s) ease-in-out infinite;
+}
+
+.diy-card-anim-glitch {
+    animation: diyCardGlitch var(--diy-anim-speed, 3s) steps(1) infinite;
+}

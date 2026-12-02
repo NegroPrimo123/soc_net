@@ -2890,6 +2890,9 @@ function renderUserProfile(data) {
             heroCard.style.removeProperty('--profile-accent');
             heroCard.classList.remove('has-custom-accent');
         }
+        if (typeof applyProfileCustomTheme === 'function') {
+            applyProfileCustomTheme(heroCard, document.getElementById('heroBannerOverlay'), 'none', '#00f0ff');
+        }
 
         const heroDisplayNameEl = document.getElementById('heroDisplayName');
         const shimmerReset = [
@@ -3032,15 +3035,18 @@ function renderUserProfile(data) {
         applyAvatarFrame(avatarFrameBox, user.avatar_frame || 'default', user.accent_color || '#00f0ff');
     }
 
-    // Применение фоновой текстуры на обложку
+    // Применение фоновой текстуры и DIY-стиля профиля
     const banner = document.getElementById('heroBanner');
     if (user.banner_url) {
-        banner.style.backgroundImage = `url('${user.banner_url}')`;
+        const bUrl = user.banner_url.trim();
+        banner.style.backgroundImage = (bUrl.startsWith('linear-gradient') || bUrl.startsWith('radial-gradient')) ? bUrl : `url('${bUrl}')`;
     } else {
         banner.style.backgroundImage = 'linear-gradient(135deg, #111827 0%, #0b0f19 50%, #1e293b 100%)';
     }
     const bannerOverlay = document.getElementById('heroBannerOverlay');
-    if (bannerOverlay) {
+    if (typeof applyProfileCustomTheme === 'function') {
+        applyProfileCustomTheme(heroCard, bannerOverlay, user.profile_bg_effect || 'none', userAccent);
+    } else if (bannerOverlay) {
         bannerOverlay.className = 'hero-banner-overlay bg-effect-' + (user.profile_bg_effect || 'none');
     }
 
@@ -4296,7 +4302,9 @@ let customFrameState = {
     width: '3px',
     glow: 'bright',
     anim: 'none',
-    color: 'auto'
+    color: 'auto',
+    style: 'solid',
+    speed: '3'
 };
 
 function parseFrameString(frameVal) {
@@ -4307,13 +4315,15 @@ function parseFrameString(frameVal) {
         width: parts[2] || '3px',
         glow: parts[3] || 'bright',
         anim: parts[4] || 'none',
-        color: parts[5] || 'auto'
+        color: parts[5] || 'auto',
+        style: parts[6] || 'solid',
+        speed: parts[7] || '3'
     };
 }
 
 function setCustomFrameProp(prop, val) {
     customFrameState[prop] = val;
-    const frameStr = `custom:${customFrameState.shape}:${customFrameState.width}:${customFrameState.glow}:${customFrameState.anim}:${customFrameState.color}`;
+    const frameStr = `custom:${customFrameState.shape}:${customFrameState.width}:${customFrameState.glow}:${customFrameState.anim}:${customFrameState.color}:${customFrameState.style}:${customFrameState.speed}`;
     document.getElementById('editAvatarFrame').value = frameStr;
 
     const vipFrameInput = document.getElementById('editVipAvatarFrame');
@@ -4333,8 +4343,14 @@ function updateCustomFrameBuilderUI() {
     document.querySelectorAll('#cfShapeRow .choice-chip').forEach(chip => {
         chip.classList.toggle('active', chip.getAttribute('data-cf-shape') === customFrameState.shape);
     });
-    document.querySelectorAll('#cfWidthRow .choice-chip').forEach(chip => {
-        chip.classList.toggle('active', chip.getAttribute('data-cf-width') === customFrameState.width);
+    const widthNum = parseInt(customFrameState.width, 10) || 3;
+    const widthRange = document.getElementById('cfWidthRange');
+    const widthLabel = document.getElementById('cfWidthValLabel');
+    if (widthRange) widthRange.value = widthNum;
+    if (widthLabel) widthLabel.textContent = `${widthNum}px`;
+
+    document.querySelectorAll('#cfStyleRow .choice-chip').forEach(chip => {
+        chip.classList.toggle('active', chip.getAttribute('data-cf-style') === (customFrameState.style || 'solid'));
     });
     document.querySelectorAll('#cfGlowRow .choice-chip').forEach(chip => {
         chip.classList.toggle('active', chip.getAttribute('data-cf-glow') === customFrameState.glow);
@@ -4342,6 +4358,12 @@ function updateCustomFrameBuilderUI() {
     document.querySelectorAll('#cfAnimRow .choice-chip').forEach(chip => {
         chip.classList.toggle('active', chip.getAttribute('data-cf-anim') === customFrameState.anim);
     });
+    const speedVal = parseFloat(customFrameState.speed) || 3;
+    const speedRange = document.getElementById('cfSpeedRange');
+    const speedLabel = document.getElementById('cfSpeedValLabel');
+    if (speedRange) speedRange.value = speedVal;
+    if (speedLabel) speedLabel.textContent = `${speedVal.toFixed(1)}с`;
+
     const autoChip = document.querySelector('#customPaneAvatar [data-cf-color="auto"]');
     if (autoChip) autoChip.classList.toggle('active', customFrameState.color === 'auto');
     const colorPicker = document.getElementById('cfCustomColorPicker');
@@ -4387,10 +4409,12 @@ function applyAvatarFrame(frameBox, frameVal, accentColor) {
     frameBox.style.outline = '';
     frameBox.style.border = '';
     frameBox.style.background = '';
+    frameBox.style.clipPath = '';
     if (img) {
         img.style.borderRadius = '';
         img.style.border = '';
         img.style.boxShadow = '';
+        img.style.clipPath = '';
     }
 
     if (frameVal.startsWith('custom:')) {
@@ -4401,20 +4425,32 @@ function applyAvatarFrame(frameBox, frameVal, accentColor) {
         const glow = parts[3] || 'bright';
         const anim = parts[4] || 'none';
         const color = (parts[5] && parts[5] !== 'auto') ? parts[5] : acc;
+        const borderStyle = parts[6] || 'solid';
+        const speedSec = parseFloat(parts[7]) || 3;
 
         let radBox = '50%';
         let radImg = '50%';
+        let clipPoly = '';
         if (shape === 'squircle') { radBox = '26px'; radImg = '22px'; }
         else if (shape === 'shield') { radBox = '35% 35% 50% 50%'; radImg = '35% 35% 50% 50%'; }
         else if (shape === 'diamond') { radBox = '40% 10% 40% 10%'; radImg = '40% 10% 40% 10%'; }
-
-        frameBox.style.borderRadius = radBox;
-        if (img) {
-            img.style.borderRadius = radImg;
-            img.style.border = `${width} solid ${color}`;
+        else if (shape === 'hexagon') {
+            radBox = '12px';
+            radImg = '12px';
+            clipPoly = 'polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)';
         }
 
-        if (glow === 'soft') {
+        frameBox.style.borderRadius = radBox;
+        if (clipPoly) frameBox.style.clipPath = clipPoly;
+        if (img) {
+            img.style.borderRadius = radImg;
+            img.style.border = `${width} ${borderStyle} ${color}`;
+            if (clipPoly) img.style.clipPath = clipPoly;
+        }
+
+        if (glow === 'none') {
+            frameBox.style.boxShadow = 'none';
+        } else if (glow === 'soft') {
             frameBox.style.boxShadow = `0 0 14px ${color}66`;
         } else if (glow === 'bright') {
             frameBox.style.boxShadow = `0 0 24px ${color}, inset 0 0 10px ${color}55`;
@@ -4425,10 +4461,11 @@ function applyAvatarFrame(frameBox, frameVal, accentColor) {
             frameBox.style.outline = `2px dashed ${color}`;
         }
 
-        if (anim === 'pulse') frameBox.style.animation = 'pulseAura 2s infinite ease-in-out';
-        else if (anim === 'spin') frameBox.style.animation = 'spinAura 6s infinite linear';
-        else if (anim === 'glitch') frameBox.style.animation = 'glitchAura 2.5s infinite steps(2)';
-        else if (anim === 'rainbow') frameBox.style.animation = 'rainbowAura 4s infinite linear';
+        if (anim === 'pulse') frameBox.style.animation = `pulseAura ${speedSec}s infinite ease-in-out`;
+        else if (anim === 'breathe') frameBox.style.animation = `breatheAura ${speedSec}s infinite ease-in-out`;
+        else if (anim === 'spin') frameBox.style.animation = `spinAura ${Math.max(1, speedSec * 1.5)}s infinite linear`;
+        else if (anim === 'glitch') frameBox.style.animation = `glitchAura ${speedSec}s infinite steps(2)`;
+        else if (anim === 'rainbow') frameBox.style.animation = `rainbowAura ${speedSec}s infinite linear`;
     } else {
         frameBox.className = `avatar-frame-box avatar-frame-${frameVal}`;
     }
@@ -4450,21 +4487,211 @@ function setAccentColorPreset(colorHex, updatePreview = true) {
     if (updatePreview) updateModalLivePreview();
 }
 
-function setProfileBgEffect(effectKey, updatePreview = true) {
-    document.getElementById('editProfileBgEffect').value = effectKey;
-    ['none', 'scanlines', 'hex_grid', 'cyber_dots'].forEach(k => {
-        const chip = document.getElementById(`chipEffect-${k}`);
-        if (chip) chip.classList.toggle('active', k === effectKey);
+const DEFAULT_DIY_THEME = {
+    cardBg1: '#0f172a',
+    cardBg2: '#1e1b4b',
+    cardAngle: 135,
+    cardBorderColor: '#00f0ff',
+    cardBorderWidth: 2,
+    cardBorderStyle: 'solid',
+    cardRadius: 20,
+    pattern: 'none',
+    patternColor: '#00f0ff',
+    patternOpacity: 22,
+    patternSize: 24,
+    anim: 'none',
+    animSpeed: 6,
+    glowIntensity: 40
+};
+
+let diyThemeState = { ...DEFAULT_DIY_THEME };
+
+function parseDiyTheme(effectVal) {
+    if (!effectVal || typeof effectVal !== 'string' || !effectVal.startsWith('custom:')) {
+        return null;
+    }
+    try {
+        const parsed = JSON.parse(effectVal.slice(7));
+        return { ...DEFAULT_DIY_THEME, ...parsed };
+    } catch (_) {
+        return null;
+    }
+}
+
+function setDiyThemeProp(prop, val) {
+    diyThemeState[prop] = val;
+    const hiddenInput = document.getElementById('editProfileBgEffect');
+    if (hiddenInput) {
+        hiddenInput.value = 'custom:' + JSON.stringify(diyThemeState);
+    }
+    syncDiyThemeBuilderUI();
+    updateModalLivePreview();
+}
+
+function resetCustomProfileTheme() {
+    diyThemeState = { ...DEFAULT_DIY_THEME };
+    const hiddenInput = document.getElementById('editProfileBgEffect');
+    if (hiddenInput) hiddenInput.value = 'none';
+    syncDiyThemeBuilderUI();
+    updateModalLivePreview();
+    showToast('Свой дизайн сброшен к базовому', 'info');
+}
+
+function syncDiyThemeBuilderUI() {
+    const s = diyThemeState;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+
+    setVal('diyCardBg1', s.cardBg1);
+    setTxt('diyCardBg1Hex', s.cardBg1);
+    setVal('diyCardBg2', s.cardBg2);
+    setTxt('diyCardBg2Hex', s.cardBg2);
+    setVal('diyCardAngle', s.cardAngle);
+    setTxt('diyCardAngleLabel', `${s.cardAngle}°`);
+
+    setVal('diyCardBorderColor', s.cardBorderColor);
+    setTxt('diyCardBorderColorHex', s.cardBorderColor);
+    setVal('diyCardBorderWidth', s.cardBorderWidth);
+    setTxt('diyCardBorderWidthLabel', `${s.cardBorderWidth}px`);
+    setVal('diyCardRadius', s.cardRadius);
+    setTxt('diyCardRadiusLabel', `${s.cardRadius}px`);
+
+    setVal('diyPatternColor', s.patternColor);
+    setVal('diyPatternOpacity', s.patternOpacity);
+    setTxt('diyPatternOpacityLabel', `${s.patternOpacity}%`);
+    setVal('diyPatternSize', s.patternSize);
+    setTxt('diyPatternSizeLabel', `${s.patternSize}px`);
+
+    setVal('diyAnimSpeed', s.animSpeed);
+    setTxt('diyAnimSpeedLabel', `${Number(s.animSpeed).toFixed(1)}с`);
+    setVal('diyGlowIntensity', s.glowIntensity);
+    setTxt('diyGlowIntensityLabel', `${s.glowIntensity}%`);
+
+    document.querySelectorAll('#diyCardBorderStyleRow .choice-chip').forEach(c => {
+        c.classList.toggle('active', c.getAttribute('data-diy-bstyle') === s.cardBorderStyle);
     });
+    document.querySelectorAll('#diyPatternRow .choice-chip').forEach(c => {
+        c.classList.toggle('active', c.getAttribute('data-diy-pattern') === s.pattern);
+    });
+    document.querySelectorAll('#diyAnimRow .choice-chip').forEach(c => {
+        c.classList.toggle('active', c.getAttribute('data-diy-anim') === s.anim);
+    });
+}
+
+function buildDiyPatternSvgDataUri(type, color, opacityPct, sizePx) {
+    if (!type || type === 'none') return '';
+    const op = Math.max(0.03, Math.min(0.9, (opacityPct || 22) / 100)).toFixed(2);
+    const sz = Math.max(12, Math.min(80, sizePx || 24));
+    const c = color || '#00f0ff';
+    let inner = '';
+    if (type === 'grid') {
+        inner = `<path d='M ${sz} 0 L 0 0 0 ${sz}' fill='none' stroke='${c}' stroke-opacity='${op}' stroke-width='1'/>`;
+    } else if (type === 'dots') {
+        inner = `<circle cx='${sz / 2}' cy='${sz / 2}' r='${Math.max(1.2, sz / 12).toFixed(1)}' fill='${c}' fill-opacity='${op}'/>`;
+    } else if (type === 'stripes') {
+        inner = `<path d='M0 ${sz} L${sz} 0 M-${sz / 4} ${sz / 4} L${sz / 4} -${sz / 4} M${sz * 0.75} ${sz * 1.25} L${sz * 1.25} ${sz * 0.75}' stroke='${c}' stroke-opacity='${op}' stroke-width='1.3'/>`;
+    } else if (type === 'hex') {
+        const h = sz * 0.866;
+        inner = `<polygon points='${sz * 0.5},1 ${sz - 1},${h * 0.33} ${sz - 1},${h * 0.83} ${sz * 0.5},${sz - 1} 1,${h * 0.83} 1,${h * 0.33}' fill='none' stroke='${c}' stroke-opacity='${op}' stroke-width='1'/>`;
+    } else if (type === 'waves') {
+        inner = `<path d='M0 ${sz / 2} Q ${sz / 4} ${sz / 4}, ${sz / 2} ${sz / 2} T ${sz} ${sz / 2}' fill='none' stroke='${c}' stroke-opacity='${op}' stroke-width='1.4'/>`;
+    } else if (type === 'stars') {
+        inner = `<circle cx='${sz * 0.25}' cy='${sz * 0.3}' r='1.3' fill='${c}' fill-opacity='${op}'/><circle cx='${sz * 0.75}' cy='${sz * 0.7}' r='1.8' fill='${c}' fill-opacity='${op}'/><path d='M${sz * 0.5} ${sz * 0.15} L${sz * 0.5} ${sz * 0.35} M${sz * 0.4} ${sz * 0.25} L${sz * 0.6} ${sz * 0.25}' stroke='${c}' stroke-opacity='${op}' stroke-width='1'/>`;
+    } else if (type === 'circuit') {
+        inner = `<path d='M0 ${sz * 0.5} H${sz * 0.4} L${sz * 0.6} ${sz * 0.25} H${sz}' fill='none' stroke='${c}' stroke-opacity='${op}' stroke-width='1.2'/><circle cx='${sz * 0.4}' cy='${sz * 0.5}' r='2' fill='${c}' fill-opacity='${op}'/><circle cx='${sz * 0.6}' cy='${sz * 0.25}' r='2' fill='${c}' fill-opacity='${op}'/>`;
+    }
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${sz}' height='${sz}' viewBox='0 0 ${sz} ${sz}'>${inner}</svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+function applyProfileCustomTheme(cardEl, overlayEl, effectVal, accentColor) {
+    const animClasses = ['diy-card-anim-pulse', 'diy-card-anim-aurora', 'diy-card-anim-breathe', 'diy-card-anim-float', 'diy-card-anim-glitch'];
+    if (cardEl) {
+        animClasses.forEach(cl => cardEl.classList.remove(cl));
+        cardEl.style.background = '';
+        cardEl.style.backgroundImage = '';
+        cardEl.style.backgroundSize = '';
+        cardEl.style.border = '';
+        cardEl.style.borderRadius = '';
+        cardEl.style.boxShadow = '';
+        cardEl.style.removeProperty('--diy-anim-speed');
+        cardEl.style.removeProperty('--diy-glow-color');
+    }
+    if (overlayEl) {
+        overlayEl.classList.remove('diy-anim-drift');
+        overlayEl.style.backgroundImage = '';
+        overlayEl.style.backgroundSize = '';
+        overlayEl.style.removeProperty('--diy-anim-speed');
+    }
+
+    const diy = parseDiyTheme(effectVal);
+    if (!diy) {
+        if (overlayEl) {
+            overlayEl.className = 'hero-banner-overlay bg-effect-' + (effectVal || 'none');
+        }
+        return;
+    }
+
+    if (overlayEl) {
+        overlayEl.className = 'hero-banner-overlay';
+    }
+
+    const patternUri = buildDiyPatternSvgDataUri(diy.pattern, diy.patternColor, diy.patternOpacity, diy.patternSize);
+    if (cardEl) {
+        const bgGrad = `linear-gradient(${diy.cardAngle}deg, ${diy.cardBg1}, ${diy.cardBg2})`;
+        if (patternUri) {
+            cardEl.style.backgroundImage = `${patternUri}, ${bgGrad}`;
+            cardEl.style.backgroundSize = `${diy.patternSize}px ${diy.patternSize}px, 100% 100%`;
+        } else {
+            cardEl.style.background = bgGrad;
+        }
+        cardEl.style.border = `${diy.cardBorderWidth}px ${diy.cardBorderStyle} ${diy.cardBorderColor}`;
+        cardEl.style.borderRadius = `${diy.cardRadius}px`;
+
+        const glowAlpha = Math.round(((diy.glowIntensity || 0) / 100) * 255).toString(16).padStart(2, '0');
+        const glowColor = `${diy.cardBorderColor || accentColor || '#00f0ff'}${glowAlpha}`;
+        cardEl.style.setProperty('--diy-glow-color', glowColor);
+        cardEl.style.setProperty('--diy-anim-speed', `${diy.animSpeed || 6}s`);
+        if (diy.glowIntensity > 0) {
+            cardEl.style.boxShadow = `0 10px 32px rgba(0, 0, 0, 0.45), 0 0 ${Math.round(diy.glowIntensity * 0.45)}px ${glowColor}`;
+        }
+
+        if (diy.anim === 'drift' && patternUri) {
+            cardEl.style.animation = `diyPatternDrift ${diy.animSpeed || 6}s linear infinite`;
+        } else if (diy.anim && diy.anim !== 'none') {
+            cardEl.classList.add(`diy-card-anim-${diy.anim}`);
+        }
+    }
+
+    if (overlayEl && patternUri) {
+        overlayEl.style.backgroundImage = patternUri;
+        overlayEl.style.backgroundSize = `${diy.patternSize}px ${diy.patternSize}px`;
+        if (diy.anim === 'drift') {
+            overlayEl.style.setProperty('--diy-anim-speed', `${diy.animSpeed || 6}s`);
+            overlayEl.classList.add('diy-anim-drift');
+        }
+    }
+}
+
+function setProfileBgEffect(effectKey, updatePreview = true) {
+    document.getElementById('editProfileBgEffect').value = effectKey || 'none';
+    const parsed = parseDiyTheme(effectKey);
+    if (parsed) {
+        diyThemeState = parsed;
+    } else {
+        diyThemeState = { ...DEFAULT_DIY_THEME };
+    }
+    syncDiyThemeBuilderUI();
     if (updatePreview) updateModalLivePreview();
 }
 
 function setBannerPreset(url) {
     document.getElementById('editBanner').value = url;
     document.querySelectorAll('.banner-preset-thumb').forEach(thumb => {
-        thumb.classList.toggle('active', thumb.style.backgroundImage.includes(url));
+        const bg = thumb.style.backgroundImage || thumb.style.background || '';
+        thumb.classList.toggle('active', bg.includes(url));
     });
-    showToast('Обложка выбрана из киберпанк-коллекции! 🌆', 'success');
+    showToast('Обложка выбрана! 🌆', 'success');
     updateModalLivePreview();
 }
 
@@ -4559,8 +4786,14 @@ function updateModalLivePreview() {
 
     const previewBox = document.getElementById('modalLivePreviewBox');
     if (previewBox) {
-        previewBox.style.borderColor = color;
-        previewBox.style.boxShadow = `0 0 20px ${color}25`;
+        const bgEffectVal = document.getElementById('editProfileBgEffect')?.value || 'none';
+        if (typeof applyProfileCustomTheme === 'function') {
+            applyProfileCustomTheme(previewBox, null, bgEffectVal, color);
+        }
+        if (!parseDiyTheme(bgEffectVal)) {
+            previewBox.style.borderColor = color;
+            previewBox.style.boxShadow = `0 0 20px ${color}25`;
+        }
     }
 
     const statusWrap = document.getElementById('previewStatusCapsuleWrap');

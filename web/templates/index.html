@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v19">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v20">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -842,17 +842,26 @@
                             <span class="choice-chip" data-cf-shape="squircle" onclick="setCustomFrameProp('shape', 'squircle')">⏹️ Сквиркл</span>
                             <span class="choice-chip" data-cf-shape="shield" onclick="setCustomFrameProp('shape', 'shield')">🛡️ Кибер-щит</span>
                             <span class="choice-chip" data-cf-shape="diamond" onclick="setCustomFrameProp('shape', 'diamond')">💎 Кристалл</span>
+                            <span class="choice-chip" data-cf-shape="hexagon" onclick="setCustomFrameProp('shape', 'hexagon')">⬡ Шестиугольник</span>
                         </div>
                     </div>
 
-                    <!-- Толщина -->
-                    <div style="margin-bottom: 0.75rem;">
-                        <label style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 0.3rem; display: block;">Толщина контура:</label>
-                        <div class="chips-selector-row" id="cfWidthRow" style="font-size: 0.82rem;">
-                            <span class="choice-chip" data-cf-width="2px" onclick="setCustomFrameProp('width', '2px')">2px Тонкая</span>
-                            <span class="choice-chip active" data-cf-width="3px" onclick="setCustomFrameProp('width', '3px')">3px Стандарт</span>
-                            <span class="choice-chip" data-cf-width="5px" onclick="setCustomFrameProp('width', '5px')">5px Мощная</span>
-                            <span class="choice-chip" data-cf-width="8px" onclick="setCustomFrameProp('width', '8px')">8px Броня</span>
+                    <!-- Толщина и стиль контура -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <div>
+                            <label style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 0.3rem; display: flex; justify-content: space-between;">
+                                <span>Толщина контура:</span>
+                                <strong id="cfWidthValLabel" style="color: var(--accent-neon);">3px</strong>
+                            </label>
+                            <input type="range" id="cfWidthRange" min="1" max="10" value="3" oninput="setCustomFrameProp('width', this.value + 'px')" style="width: 100%; accent-color: var(--accent-neon);">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 0.3rem; display: block;">Стиль линии:</label>
+                            <div class="chips-selector-row" id="cfStyleRow" style="font-size: 0.78rem;">
+                                <span class="choice-chip active" data-cf-style="solid" onclick="setCustomFrameProp('style', 'solid')">Сплошная</span>
+                                <span class="choice-chip" data-cf-style="dashed" onclick="setCustomFrameProp('style', 'dashed')">Пунктир</span>
+                                <span class="choice-chip" data-cf-style="double" onclick="setCustomFrameProp('style', 'double')">Двойная</span>
+                            </div>
                         </div>
                     </div>
 
@@ -860,6 +869,7 @@
                     <div style="margin-bottom: 0.75rem;">
                         <label style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 0.3rem; display: block;">Неоновое свечение (аура):</label>
                         <div class="chips-selector-row" id="cfGlowRow" style="font-size: 0.82rem;">
+                            <span class="choice-chip" data-cf-glow="none" onclick="setCustomFrameProp('glow', 'none')">Без свечения</span>
                             <span class="choice-chip" data-cf-glow="soft" onclick="setCustomFrameProp('glow', 'soft')">Мягкое</span>
                             <span class="choice-chip active" data-cf-glow="bright" onclick="setCustomFrameProp('glow', 'bright')">Яркий неон</span>
                             <span class="choice-chip" data-cf-glow="overdrive" onclick="setCustomFrameProp('glow', 'overdrive')">⚡ Овердрайв</span>
@@ -867,15 +877,23 @@
                         </div>
                     </div>
 
-                    <!-- Анимация -->
+                    <!-- Анимация и скорость -->
                     <div style="margin-bottom: 0.75rem;">
-                        <label style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 0.3rem; display: block;">Анимация эффекта:</label>
+                        <label style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 0.3rem; display: block;">Поведение анимации рамки:</label>
                         <div class="chips-selector-row" id="cfAnimRow" style="font-size: 0.82rem;">
                             <span class="choice-chip active" data-cf-anim="none" onclick="setCustomFrameProp('anim', 'none')">Статика</span>
                             <span class="choice-chip" data-cf-anim="pulse" onclick="setCustomFrameProp('anim', 'pulse')">💫 Пульсация</span>
+                            <span class="choice-chip" data-cf-anim="breathe" onclick="setCustomFrameProp('anim', 'breathe')">🌬️ Дыхание</span>
                             <span class="choice-chip" data-cf-anim="spin" onclick="setCustomFrameProp('anim', 'spin')">🔄 Вращение</span>
                             <span class="choice-chip" data-cf-anim="glitch" onclick="setCustomFrameProp('anim', 'glitch')">👾 Глитч</span>
                             <span class="choice-chip" data-cf-anim="rainbow" onclick="setCustomFrameProp('anim', 'rainbow')">🌈 RGB Радуга</span>
+                        </div>
+                        <div style="margin-top: 0.5rem;">
+                            <label style="font-size: 0.75rem; color: var(--text-dim); display: flex; justify-content: space-between;">
+                                <span>Скорость анимации рамки:</span>
+                                <strong id="cfSpeedValLabel" style="color: var(--accent-neon);">3.0с</strong>
+                            </label>
+                            <input type="range" id="cfSpeedRange" min="1" max="10" step="0.5" value="3" oninput="setCustomFrameProp('speed', this.value)" style="width: 100%; accent-color: var(--accent-neon);">
                         </div>
                     </div>
 
@@ -934,15 +952,136 @@
                 </div>
 
                 <div class="form-group">
-                    <label>Фоновая кибер-текстура обложки</label>
-                    <div class="chips-selector-row">
-                        <span class="choice-chip active" id="chipEffect-none" onclick="setProfileBgEffect('none')">Чистая обложка</span>
-                        <span class="choice-chip" id="chipEffect-scanlines" onclick="setProfileBgEffect('scanlines')">📺 CRT Scanlines</span>
-                        <span class="choice-chip" id="chipEffect-hex_grid" onclick="setProfileBgEffect('hex_grid')">🕸️ Hex VR Grid</span>
-                        <span class="choice-chip" id="chipEffect-cyber_dots" onclick="setProfileBgEffect('cyber_dots')">✨ Cyber Matrix Dots</span>
-                        <span class="choice-chip" id="chipEffect-arctic-blizzard" onclick="setProfileBgEffect('arctic-blizzard')" style="border-color: #38bdf8; color: #7dd3fc;">❄️ Буран Особняка</span>
-                        <span class="choice-chip" id="chipEffect-frozen-fog" onclick="setProfileBgEffect('frozen-fog')" style="border-color: #38bdf8; color: #7dd3fc;">🌫️ Морозная мгла</span>
-                        <span class="choice-chip" id="chipEffect-aurora-borealis" onclick="setProfileBgEffect('aurora-borealis')" style="border-color: #38bdf8; color: #7dd3fc;">🌌 Полярное сияние</span>
+                    <label>Свой дизайн профиля: цвета, рамка, узоры и анимации</label>
+                    <div class="diy-theme-studio" style="padding: 1rem; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 0.9rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span style="font-weight: 700; font-size: 0.9rem; color: var(--accent-neon);">🎨 Конструктор вашего стиля</span>
+                            <button type="button" class="btn btn-outline btn-xs" onclick="resetCustomProfileTheme()">↺ Сбросить</button>
+                        </div>
+
+                        <!-- 1. Цвета фона и градиента карточки -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.65rem;">
+                            <div>
+                                <label style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 4px;">Цвет фона 1:</label>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <input type="color" id="diyCardBg1" value="#0f172a" oninput="setDiyThemeProp('cardBg1', this.value)" style="width: 34px; height: 28px; border: none; background: none; cursor: pointer;">
+                                    <span id="diyCardBg1Hex" style="font-size: 0.75rem; color: var(--text-dim); font-family: monospace;">#0f172a</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 4px;">Цвет фона 2:</label>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <input type="color" id="diyCardBg2" value="#1e1b4b" oninput="setDiyThemeProp('cardBg2', this.value)" style="width: 34px; height: 28px; border: none; background: none; cursor: pointer;">
+                                    <span id="diyCardBg2Hex" style="font-size: 0.75rem; color: var(--text-dim); font-family: monospace;">#1e1b4b</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-size: 0.75rem; color: var(--text-dim); display: flex; justify-content: space-between; margin-bottom: 4px;">
+                                    <span>Угол градиента:</span>
+                                    <strong id="diyCardAngleLabel" style="color: var(--accent-neon);">135°</strong>
+                                </label>
+                                <input type="range" id="diyCardAngle" min="0" max="360" step="15" value="135" oninput="setDiyThemeProp('cardAngle', Number(this.value))" style="width: 100%; accent-color: var(--accent-neon);">
+                            </div>
+                        </div>
+
+                        <!-- 2. Рамка карточки профиля -->
+                        <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 0.75rem;">
+                            <label style="font-size: 0.78rem; color: var(--text-dim); display: block; margin-bottom: 6px; font-weight: 600;">🖼️ Рамка карточки профиля</label>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.65rem; align-items: center;">
+                                <div>
+                                    <label style="font-size: 0.73rem; color: var(--text-dim); display: block; margin-bottom: 3px;">Цвет рамки:</label>
+                                    <div style="display: flex; align-items: center; gap: 6px;">
+                                        <input type="color" id="diyCardBorderColor" value="#00f0ff" oninput="setDiyThemeProp('cardBorderColor', this.value)" style="width: 34px; height: 28px; border: none; background: none; cursor: pointer;">
+                                        <span id="diyCardBorderColorHex" style="font-size: 0.75rem; color: var(--text-dim); font-family: monospace;">#00f0ff</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label style="font-size: 0.73rem; color: var(--text-dim); display: flex; justify-content: space-between;">
+                                        <span>Толщина рамки:</span>
+                                        <strong id="diyCardBorderWidthLabel" style="color: var(--accent-neon);">2px</strong>
+                                    </label>
+                                    <input type="range" id="diyCardBorderWidth" min="0" max="6" step="1" value="2" oninput="setDiyThemeProp('cardBorderWidth', Number(this.value))" style="width: 100%; accent-color: var(--accent-neon);">
+                                </div>
+                                <div>
+                                    <label style="font-size: 0.73rem; color: var(--text-dim); display: flex; justify-content: space-between;">
+                                        <span>Скругление углов:</span>
+                                        <strong id="diyCardRadiusLabel" style="color: var(--accent-neon);">20px</strong>
+                                    </label>
+                                    <input type="range" id="diyCardRadius" min="4" max="36" step="2" value="20" oninput="setDiyThemeProp('cardRadius', Number(this.value))" style="width: 100%; accent-color: var(--accent-neon);">
+                                </div>
+                            </div>
+                            <div class="chips-selector-row" id="diyCardBorderStyleRow" style="margin-top: 0.5rem; font-size: 0.78rem;">
+                                <span class="choice-chip active" data-diy-bstyle="solid" onclick="setDiyThemeProp('cardBorderStyle', 'solid')">Сплошная</span>
+                                <span class="choice-chip" data-diy-bstyle="dashed" onclick="setDiyThemeProp('cardBorderStyle', 'dashed')">Пунктир</span>
+                                <span class="choice-chip" data-diy-bstyle="dotted" onclick="setDiyThemeProp('cardBorderStyle', 'dotted')">Точки</span>
+                                <span class="choice-chip" data-diy-bstyle="double" onclick="setDiyThemeProp('cardBorderStyle', 'double')">Двойная</span>
+                            </div>
+                        </div>
+
+                        <!-- 3. Узоры и текстуры -->
+                        <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 0.75rem;">
+                            <label style="font-size: 0.78rem; color: var(--text-dim); display: block; margin-bottom: 6px; font-weight: 600;">✨ Собственный узор фона</label>
+                            <div class="chips-selector-row" id="diyPatternRow" style="font-size: 0.78rem;">
+                                <span class="choice-chip active" data-diy-pattern="none" onclick="setDiyThemeProp('pattern', 'none')">Без узора</span>
+                                <span class="choice-chip" data-diy-pattern="grid" onclick="setDiyThemeProp('pattern', 'grid')"># Сетка</span>
+                                <span class="choice-chip" data-diy-pattern="dots" onclick="setDiyThemeProp('pattern', 'dots')">•• Точки</span>
+                                <span class="choice-chip" data-diy-pattern="stripes" onclick="setDiyThemeProp('pattern', 'stripes')">⫽ Линии</span>
+                                <span class="choice-chip" data-diy-pattern="hex" onclick="setDiyThemeProp('pattern', 'hex')">⬡ Соты</span>
+                                <span class="choice-chip" data-diy-pattern="waves" onclick="setDiyThemeProp('pattern', 'waves')">〰 Волны</span>
+                                <span class="choice-chip" data-diy-pattern="stars" onclick="setDiyThemeProp('pattern', 'stars')">✦ Звёзды</span>
+                                <span class="choice-chip" data-diy-pattern="circuit" onclick="setDiyThemeProp('pattern', 'circuit')">⚡ Микросхемы</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.65rem; margin-top: 0.6rem; align-items: center;">
+                                <div>
+                                    <label style="font-size: 0.73rem; color: var(--text-dim); display: block; margin-bottom: 3px;">Цвет узора:</label>
+                                    <input type="color" id="diyPatternColor" value="#00f0ff" oninput="setDiyThemeProp('patternColor', this.value)" style="width: 34px; height: 28px; border: none; background: none; cursor: pointer;">
+                                </div>
+                                <div>
+                                    <label style="font-size: 0.73rem; color: var(--text-dim); display: flex; justify-content: space-between;">
+                                        <span>Прозрачность:</span>
+                                        <strong id="diyPatternOpacityLabel" style="color: var(--accent-neon);">22%</strong>
+                                    </label>
+                                    <input type="range" id="diyPatternOpacity" min="5" max="80" step="5" value="22" oninput="setDiyThemeProp('patternOpacity', Number(this.value))" style="width: 100%; accent-color: var(--accent-neon);">
+                                </div>
+                                <div>
+                                    <label style="font-size: 0.73rem; color: var(--text-dim); display: flex; justify-content: space-between;">
+                                        <span>Размер узора:</span>
+                                        <strong id="diyPatternSizeLabel" style="color: var(--accent-neon);">24px</strong>
+                                    </label>
+                                    <input type="range" id="diyPatternSize" min="12" max="64" step="4" value="24" oninput="setDiyThemeProp('patternSize', Number(this.value))" style="width: 100%; accent-color: var(--accent-neon);">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Поведение анимаций -->
+                        <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 0.75rem;">
+                            <label style="font-size: 0.78rem; color: var(--text-dim); display: block; margin-bottom: 6px; font-weight: 600;">🌀 Поведение анимаций профиля</label>
+                            <div class="chips-selector-row" id="diyAnimRow" style="font-size: 0.78rem;">
+                                <span class="choice-chip active" data-diy-anim="none" onclick="setDiyThemeProp('anim', 'none')">Статика</span>
+                                <span class="choice-chip" data-diy-anim="drift" onclick="setDiyThemeProp('anim', 'drift')">🌊 Дрейф узора</span>
+                                <span class="choice-chip" data-diy-anim="pulse" onclick="setDiyThemeProp('anim', 'pulse')">💫 Пульс свечения</span>
+                                <span class="choice-chip" data-diy-anim="aurora" onclick="setDiyThemeProp('anim', 'aurora')">🌌 Перелив градиента</span>
+                                <span class="choice-chip" data-diy-anim="breathe" onclick="setDiyThemeProp('anim', 'breathe')">🌬️ Дыхание</span>
+                                <span class="choice-chip" data-diy-anim="float" onclick="setDiyThemeProp('anim', 'float')">🪶 Левитация</span>
+                                <span class="choice-chip" data-diy-anim="glitch" onclick="setDiyThemeProp('anim', 'glitch')">👾 Кибер-глитч</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.6rem;">
+                                <div>
+                                    <label style="font-size: 0.73rem; color: var(--text-dim); display: flex; justify-content: space-between;">
+                                        <span>Скорость анимации:</span>
+                                        <strong id="diyAnimSpeedLabel" style="color: var(--accent-neon);">6.0с</strong>
+                                    </label>
+                                    <input type="range" id="diyAnimSpeed" min="1.5" max="12" step="0.5" value="6" oninput="setDiyThemeProp('animSpeed', Number(this.value))" style="width: 100%; accent-color: var(--accent-neon);">
+                                </div>
+                                <div>
+                                    <label style="font-size: 0.73rem; color: var(--text-dim); display: flex; justify-content: space-between;">
+                                        <span>Сила свечения:</span>
+                                        <strong id="diyGlowIntensityLabel" style="color: var(--accent-neon);">40%</strong>
+                                    </label>
+                                    <input type="range" id="diyGlowIntensity" min="0" max="100" step="5" value="40" oninput="setDiyThemeProp('glowIntensity', Number(this.value))" style="width: 100%; accent-color: var(--accent-neon);">
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <input type="hidden" id="editProfileBgEffect" value="none">
                 </div>
@@ -3330,7 +3469,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v19"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v20"></script>
 
 
 <!-- ==========================================
