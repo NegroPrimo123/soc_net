@@ -20,6 +20,8 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("POST /api/auth/login", h.Login)
 	mux.HandleFunc("POST /api/auth/logout", h.Logout)
 	mux.HandleFunc("GET /api/auth/me", h.Me)
+	mux.HandleFunc("POST /api/auth/security", h.UpdateSecuritySettings)
+	mux.HandleFunc("POST /api/auth/sessions/revoke", h.RevokeOtherSessions)
 
 	// Feed & Posts API
 	mux.HandleFunc("GET /api/feed", h.GetFeed)

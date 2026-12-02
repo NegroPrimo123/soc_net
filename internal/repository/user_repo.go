@@ -671,3 +671,59 @@ func (r *UserRepository) DeleteUserMusic(musicID, userID int) error {
 
 	return nil
 }
+
+// SetSecurityPIN sets or clears a bcrypt-hashed 2FA security PIN for the user.
+func (r *UserRepository) SetSecurityPIN(userID int, pin string) error {
+	clean := strings.TrimSpace(pin)
+	if clean == "" {
+		_, err := r.db.Exec("UPDATE users SET security_pin = '' WHERE id = $1", userID)
+		return err
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(clean), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	_, err = r.db.Exec("UPDATE users SET security_pin = $1 WHERE id = $2", string(hash), userID)
+	return err
+}
+
+// VerifySecurityPIN checks whether a user has a 2FA PIN enabled and validates the candidate PIN.
+func (r *UserRepository) VerifySecurityPIN(userID int, pin string) (bool, bool, error) {
+	var stored string
+	err := r.db.QueryRow("SELECT COALESCE(security_pin, '') FROM users WHERE id = $1", userID).Scan(&stored)
+	if err != nil {
+		return false, false, err
+	}
+	if stored == "" {
+		return false, true, nil
+	}
+	if strings.TrimSpace(pin) == "" {
+		return true, false, nil
+	}
+	err = bcrypt.CompareHashAndPassword([]byte(stored), []byte(strings.TrimSpace(pin)))
+	return true, err == nil, nil
+}
+
+// ChangePassword verifies currentPassword and updates password_hash to newPassword.
+func (r *UserRepository) ChangePassword(userID int, currentPassword, newPassword string) error {
+	var hash string
+	err := r.db.QueryRow("SELECT password_hash FROM users WHERE id = $1", userID).Scan(&hash)
+	if err != nil {
+		return fmt.Errorf("пользователь не найден")
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(currentPassword)); err != nil {
+		return fmt.Errorf("неверный текущий пароль")
+	}
+	newHash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	_, err = r.db.Exec("UPDATE users SET password_hash = $1 WHERE id = $2", string(newHash), userID)
+	return err
+}
+
+// RevokeOtherSessions deletes all sessions for userID except the currentToken.
+func (r *UserRepository) RevokeOtherSessions(userID int, currentToken string) error {
+	_, err := r.db.Exec("DELETE FROM sessions WHERE user_id = $1 AND token != $2", userID, currentToken)
+	return err
+}

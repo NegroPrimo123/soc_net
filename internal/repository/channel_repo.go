@@ -377,8 +377,11 @@ func (r *ChannelRepository) GetUserChannelConversations(userID int) ([]models.Ch
 				SELECT count(1)
 				FROM messages unread
 				WHERE unread.channel_id = c.id
-				  AND unread.receiver_id = $1
 				  AND unread.is_read = FALSE
+				  AND (
+				      (c.creator_id = $1 AND unread.sender_id = u.id AND COALESCE(unread.is_from_channel, FALSE) = FALSE)
+				      OR (c.creator_id != $1 AND unread.receiver_id = $1 AND COALESCE(unread.is_from_channel, FALSE) = TRUE)
+				  )
 			) AS unread_count,
 			(c.creator_id = $1) AS is_creator
 		FROM (

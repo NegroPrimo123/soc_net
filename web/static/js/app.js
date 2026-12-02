@@ -185,11 +185,53 @@ function closeAuthModal() {
     if (modal) modal.style.display = 'none';
 }
 
+function togglePasswordVisibility(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    const isHidden = inp.type === 'password';
+    inp.type = isHidden ? 'text' : 'password';
+    if (btn) btn.textContent = isHidden ? '🙈' : '👁';
+}
+
+function updateRegPasswordStrength(pwd) {
+    const fill = document.getElementById('regPasswordStrengthFill');
+    const text = document.getElementById('regPasswordStrengthText');
+    if (!fill || !text) return;
+
+    if (!pwd) {
+        fill.style.width = '0%';
+        fill.style.backgroundColor = 'transparent';
+        text.textContent = 'Введите пароль для оценки надёжности';
+        text.style.color = '#94a3b8';
+        return;
+    }
+
+    let score = 0;
+    if (pwd.length >= 6) score += 1;
+    if (pwd.length >= 10) score += 1;
+    if (/[A-ZА-Я]/.test(pwd) && /[a-zа-я]/.test(pwd)) score += 1;
+    if (/\d/.test(pwd)) score += 1;
+    if (/[^a-zA-Zа-яА-Я0-9]/.test(pwd)) score += 1;
+
+    const levels = [
+        { w: '22%', c: '#ef4444', label: 'Слабый пароль — добавьте длину или цифры' },
+        { w: '45%', c: '#f59e0b', label: 'Средний пароль — можно усилить символами' },
+        { w: '75%', c: '#38bdf8', label: 'Надёжный пароль ✓' },
+        { w: '100%', c: '#10b981', label: 'Кибер-броня: максимальная защита 🛡️' }
+    ];
+    const idx = Math.min(3, Math.max(0, score - 1));
+    fill.style.width = levels[idx].w;
+    fill.style.backgroundColor = levels[idx].c;
+    text.textContent = levels[idx].label;
+    text.style.color = levels[idx].c;
+}
+
 function switchAuthTab(tab) {
     const loginForm = document.getElementById('loginForm');
     const registerForm = document.getElementById('registerForm');
     const tabLoginBtn = document.getElementById('tabLoginBtn');
     const tabRegisterBtn = document.getElementById('tabRegisterBtn');
+    const titleEl = document.getElementById('authModalTitle');
 
     if (tab === 'login') {
         loginForm.style.display = 'flex';
@@ -197,6 +239,7 @@ function switchAuthTab(tab) {
         registerForm.style.display = 'none';
         tabLoginBtn.classList.add('active');
         tabRegisterBtn.classList.remove('active');
+        if (titleEl) titleEl.textContent = 'Добро пожаловать в GoSocial';
         const userInp = document.getElementById('loginUsername');
         if (userInp) userInp.focus();
     } else {
@@ -205,6 +248,7 @@ function switchAuthTab(tab) {
         registerForm.style.flexDirection = 'column';
         tabLoginBtn.classList.remove('active');
         tabRegisterBtn.classList.add('active');
+        if (titleEl) titleEl.textContent = 'Создание защищённого аккаунта';
         const regInp = document.getElementById('regUsername');
         if (regInp) regInp.focus();
     }
@@ -225,19 +269,26 @@ async function handleLogin(e) {
     e.preventDefault();
     const username = document.getElementById('loginUsername').value.trim();
     const password = document.getElementById('loginPassword').value.trim();
-    await submitLogin(username, password);
+    const securityPin = (document.getElementById('loginSecurityPin')?.value || '').trim();
+    await submitLogin(username, password, securityPin);
 }
 
-async function submitLogin(username, password) {
+async function submitLogin(username, password, securityPin = '') {
     try {
         const res = await fetch('/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ username, password, security_pin: securityPin })
         });
 
         const data = await res.json();
         if (!res.ok) {
+            if (data.requires_pin) {
+                const pinGroup = document.getElementById('loginPinGroup');
+                const pinInput = document.getElementById('loginSecurityPin');
+                if (pinGroup) pinGroup.style.display = 'block';
+                if (pinInput) pinInput.focus();
+            }
             throw new Error(data.error || 'Ошибка авторизации');
         }
 
@@ -256,8 +307,23 @@ async function handleRegister(e) {
     const username = document.getElementById('regUsername').value.trim();
     const displayName = document.getElementById('regDisplayName').value.trim();
     const password = document.getElementById('regPassword').value.trim();
+    const passwordConfirm = (document.getElementById('regPasswordConfirm')?.value || '').trim();
+    const securityPin = (document.getElementById('regSecurityPin')?.value || '').trim();
     const bio = document.getElementById('regBio').value.trim();
     const avatarUrl = document.getElementById('regAvatar').value.trim();
+
+    if (password.length < 6) {
+        showToast('Пароль должен содержать не менее 6 символов', 'error');
+        return;
+    }
+    if (passwordConfirm && password !== passwordConfirm) {
+        showToast('Пароли не совпадают!', 'error');
+        return;
+    }
+    if (securityPin && (securityPin.length < 4 || securityPin.length > 8)) {
+        showToast('Защитный 2FA PIN должен быть от 4 до 8 символов', 'error');
+        return;
+    }
 
     try {
         const res = await fetch('/api/auth/register', {
@@ -267,6 +333,7 @@ async function handleRegister(e) {
                 username: username,
                 display_name: displayName,
                 password: password,
+                security_pin: securityPin,
                 bio: bio,
                 avatar_url: avatarUrl
             })
@@ -277,7 +344,7 @@ async function handleRegister(e) {
             throw new Error(data.error || 'Ошибка регистрации');
         }
 
-        showToast('Аккаунт успешно создан! Авторизация...', 'success');
+        showToast('Защищённый аккаунт создан! Авторизация...', 'success');
         closeAuthModal();
         setTimeout(() => {
             window.location.reload();
@@ -4182,13 +4249,107 @@ function onVipAvatarFrameChange(val) {
 }
 
 function switchCustomTab(tabKey) {
-    const tabs = ['profile', 'status', 'avatar', 'theme', 'skills', 'social', 'trophy', 'music', 'vip'];
+    const tabs = ['profile', 'status', 'avatar', 'theme', 'skills', 'social', 'trophy', 'music', 'vip', 'security'];
     tabs.forEach(t => {
         const btn = document.getElementById(`tabCustom${capitalize(t)}`);
         const pane = document.getElementById(`customPane${capitalize(t)}`);
         if (btn) btn.classList.toggle('active', t === tabKey);
         if (pane) pane.style.display = (t === tabKey) ? 'block' : 'none';
     });
+    if (tabKey === 'security') {
+        loadSecurityPinStatus();
+    }
+}
+
+async function loadSecurityPinStatus() {
+    try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) return;
+        const data = await res.json();
+        const badge = document.getElementById('secPinStatusBadge');
+        if (badge) {
+            if (data.has_security_pin) {
+                badge.textContent = 'Активен ✓';
+                badge.style.background = 'rgba(16, 185, 129, 0.16)';
+                badge.style.color = '#34d399';
+            } else {
+                badge.textContent = 'Не задан';
+                badge.style.background = 'rgba(255,255,255,0.08)';
+                badge.style.color = 'var(--text-dim)';
+            }
+        }
+    } catch (_) {}
+}
+
+async function saveSecurityPin() {
+    const pin = (document.getElementById('secPinInput')?.value || '').trim();
+    if (pin.length < 4 || pin.length > 8) {
+        showToast('PIN-код должен быть от 4 до 8 символов', 'error');
+        return;
+    }
+    try {
+        const res = await fetch('/api/auth/security', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ security_pin: pin, update_pin: true })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Ошибка сохранения PIN');
+        document.getElementById('secPinInput').value = '';
+        await loadSecurityPinStatus();
+        showToast('🛡️ Защитный 2FA PIN-код установлен!', 'success');
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
+}
+
+async function disableSecurityPin() {
+    try {
+        const res = await fetch('/api/auth/security', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ security_pin: '', update_pin: true })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Ошибка отключения PIN');
+        await loadSecurityPinStatus();
+        showToast('2FA PIN-код отключён', 'info');
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
+}
+
+async function changeAccountPassword() {
+    const current_password = document.getElementById('secCurrentPassword')?.value || '';
+    const new_password = document.getElementById('secNewPassword')?.value || '';
+    if (new_password.trim().length < 6) {
+        showToast('Новый пароль должен быть не менее 6 символов', 'error');
+        return;
+    }
+    try {
+        const res = await fetch('/api/auth/security', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ current_password, new_password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Ошибка смены пароля');
+        document.getElementById('secCurrentPassword').value = '';
+        document.getElementById('secNewPassword').value = '';
+        showToast('🔐 Пароль успешно обновлён!', 'success');
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
+}
+
+async function revokeOtherSessions() {
+    try {
+        const res = await fetch('/api/auth/sessions/revoke', { method: 'POST' });
+        if (!res.ok) throw new Error('Ошибка сброса сеансов');
+        showToast('🚪 Все остальные устройства разлогинены!', 'success');
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
 }
 
 function toggleSkillTag(skill) {
@@ -5588,16 +5749,18 @@ function renderNotificationsList(notifs, filter = 'all') {
         `;
 
         card.onclick = async () => {
-            if (!n.is_read && n.ids && n.ids.length > 0) {
-                await fetch('/api/notifications/read', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ids: n.ids })
-                });
-                n.is_read = true;
-                card.classList.remove('unread');
-                updateUnreadNotifsBadges();
+            if (n.ids && n.ids.length > 0) {
+                try {
+                    await fetch('/api/notifications/read', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ids: n.ids })
+                    });
+                } catch (_) {}
             }
+            cachedNotifications = cachedNotifications.filter(item => item.group_key !== n.group_key);
+            renderNotificationsList(cachedNotifications, activeNotifFilter);
+            updateUnreadNotifsBadges();
 
             closeNotificationsPanel();
 
@@ -5631,10 +5794,10 @@ function renderNotificationsList(notifs, filter = 'all') {
 async function markAllNotificationsRead() {
     try {
         await fetch('/api/notifications/read-all', { method: 'POST' });
-        cachedNotifications.forEach(n => n.is_read = true);
+        cachedNotifications = [];
         renderNotificationsList(cachedNotifications, activeNotifFilter);
         updateUnreadNotifsBadges();
-        showToast('Все уведомления прочитаны ✓', 'success');
+        showToast('Уведомления прочитаны и очищены ✓', 'success');
     } catch (e) {
         showToast('Ошибка обновления статуса', 'error');
     }
@@ -14303,8 +14466,9 @@ async function loadUserCollections(userId) {
 
         grid.innerHTML = list.map(c => {
             const gradTheme = defaultCollectionGradients[c.id % defaultCollectionGradients.length];
-            const coverHtml = c.cover_image_url 
-                ? `<img src="${escapeHtml(c.cover_image_url)}" alt="cover" class="board-cover-img">`
+            const colCover = c.cover_url || c.cover_image_url || '';
+            const coverHtml = colCover
+                ? `<img src="${escapeHtml(colCover)}" alt="cover" class="board-cover-img">`
                 : `<div class="board-default-cover" style="background: ${gradTheme.bg};">
                        <span class="board-default-cover-icon">${gradTheme.icon}</span>
                    </div>`;
@@ -14532,7 +14696,8 @@ function openCreateCollectionModal(editId = null, existingData = null) {
     if (idInput) idInput.value = editId || '';
     if (formTitle) formTitle.value = existingData ? (existingData.title || '') : '';
     if (formDesc) formDesc.value = existingData ? (existingData.description || '') : '';
-    if (formCover) formCover.value = existingData ? (existingData.cover_image_url || '') : '';
+    if (formCover) formCover.value = existingData ? (existingData.cover_url || existingData.cover_image_url || '') : '';
+    updateCollectionCoverPreview(formCover ? formCover.value : '');
     if (formPriv) formPriv.checked = existingData ? !!existingData.is_private : false;
 
     if (titleEl) titleEl.textContent = editId ? 'Редактировать подборку' : 'Создать подборку';
@@ -14547,18 +14712,36 @@ function closeCreateCollectionModal() {
     if (modal) modal.style.display = 'none';
 }
 
+function updateCollectionCoverPreview(url) {
+    const box = document.getElementById('colCoverPreviewBox');
+    const img = document.getElementById('colCoverPreviewImg');
+    if (!box || !img) return;
+    const clean = (url || '').trim();
+    if (clean) {
+        img.src = clean;
+        box.style.display = 'block';
+    } else {
+        img.src = '';
+        box.style.display = 'none';
+    }
+}
+
 async function handleCollectionCoverUpload(e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    e.target.value = '';
 
     const fd = new FormData();
     fd.append('file', file);
+    showToast('Загрузка обложки подборки...', 'info');
     try {
         const res = await fetch('/api/upload', { method: 'POST', body: fd });
         if (!res.ok) throw new Error('Ошибка загрузки обложки');
         const data = await res.json();
         const input = document.getElementById('colFormCoverUrl');
         if (input) input.value = data.url;
+        updateCollectionCoverPreview(data.url);
+        showToast('Обложка подборки загружена! 🖼️', 'success');
     } catch (err) {
         showToast(err.message, 'error');
     }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v23">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v24">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -50,73 +50,68 @@
 
 <!-- Модальное окно авторизации (Вход / Регистрация) -->
 <div id="authModal" class="modal-overlay" style="display: none;" onclick="if(event.target===this)closeAuthModal()">
-    <div class="modal-card modal-auth-card">
+    <div class="modal-card modal-auth-card auth-modern-card">
         <button class="modal-close-btn" onclick="closeAuthModal()" title="Закрыть">✕</button>
-        
-        <div class="modal-header">
-            <div class="modal-header-badge">ДОСТУП К АККАУНТУ</div>
-            <h3>Вход в GoSocial</h3>
+
+        <div class="auth-modern-header">
+            <div class="auth-shield-pill">🛡️ ЗАЩИЩЁННЫЙ ДОСТУП • BCRYPT + 2FA PIN</div>
+            <h3 id="authModalTitle">Добро пожаловать в GoSocial</h3>
+            <p class="auth-modern-subtitle">Войдите в свой профиль или создайте защищённый аккаунт</p>
         </div>
 
-        <div class="auth-tabs">
-            <button class="auth-tab active" id="tabLoginBtn" onclick="switchAuthTab('login')">Вход</button>
-            <button class="auth-tab" id="tabRegisterBtn" onclick="switchAuthTab('register')">Регистрация</button>
-        </div>
-
-        <div class="demo-quick-auth" style="margin-bottom: 1.25rem; padding: 0.6rem 0.8rem; background: rgba(0, 240, 255, 0.06); border: 1px dashed rgba(0, 240, 255, 0.25); border-radius: var(--radius-md);">
-            <div style="font-size: 0.72rem; color: var(--accent-primary); font-weight: 700; text-transform: uppercase; margin-bottom: 0.4rem; letter-spacing: 0.5px;">⚡ Быстрый демо-вход (1 клик):</div>
-            <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
-                <button type="button" class="btn btn-secondary btn-xs" onclick="quickLoginAs('oleg')" style="font-size: 0.72rem; padding: 3px 8px;">⚡ Олег</button>
-                <button type="button" class="btn btn-secondary btn-xs" onclick="quickLoginAs('alex')" style="font-size: 0.72rem; padding: 3px 8px;">🚀 Алексей</button>
-                <button type="button" class="btn btn-secondary btn-xs" onclick="quickLoginAs('sophia')" style="font-size: 0.72rem; padding: 3px 8px;">🌸 София</button>
-                <button type="button" class="btn btn-secondary btn-xs" onclick="fillAndLogin('itakwa', '123123')" style="font-size: 0.72rem; padding: 3px 8px; border-color: #38bdf8; color: #7dd3fc;">❄️ Итаква (IDV)</button>
-            </div>
+        <div class="auth-tabs auth-modern-tabs">
+            <button type="button" class="auth-tab active" id="tabLoginBtn" onclick="switchAuthTab('login')">Вход</button>
+            <button type="button" class="auth-tab" id="tabRegisterBtn" onclick="switchAuthTab('register')">Регистрация</button>
         </div>
 
         <!-- Форма Входа -->
         <form id="loginForm" class="auth-form" onsubmit="handleLogin(event)">
             <div class="form-group">
                 <label for="loginUsername">Логин (username)</label>
-                <div class="input-with-icon">
-                    <span class="input-icon">@</span>
-                    <input type="text" id="loginUsername" placeholder="например: oleg" required autofocus autocomplete="username">
+                <div class="auth-input-shell">
+                    <span class="auth-input-prefix">@</span>
+                    <input type="text" id="loginUsername" placeholder="oleg" required autofocus autocomplete="username">
                 </div>
             </div>
             <div class="form-group">
                 <label for="loginPassword">Пароль</label>
-                <div class="input-with-icon">
-                    <span class="input-icon">🔒</span>
-                    <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+                <div class="auth-input-shell">
+                    <span class="auth-input-prefix">🔒</span>
+                    <input type="password" id="loginPassword" placeholder="Введите пароль" required autocomplete="current-password">
+                    <button type="button" class="auth-eye-btn" onclick="togglePasswordVisibility('loginPassword', this)" title="Показать/скрыть пароль">👁</button>
                 </div>
             </div>
 
-            <!-- Быстрый демо-вход в 1 клик -->
-            <div class="demo-auth-box">
-                <span class="demo-auth-title">Быстрый вход для тестирования:</span>
-                <div class="demo-user-pills">
-                    <button type="button" class="demo-pill" onclick="fillAndLogin('oleg', 'password123')">
-                        <img src="/static/avatars/oleg.svg" alt="Oleg">
-                        <span>Олег</span>
-                    </button>
-                    <button type="button" class="demo-pill" onclick="fillAndLogin('alex', 'password123')">
-                        <img src="/static/avatars/alex.svg" alt="Alex">
-                        <span>Алексей</span>
-                    </button>
-                    <button type="button" class="demo-pill" onclick="fillAndLogin('sophia', 'password123')">
-                        <img src="/static/avatars/sophia.svg" alt="Sophia">
-                        <span>София</span>
-                    </button>
-                    <button type="button" class="demo-pill ithaqua-demo-pill" onclick="fillAndLogin('itakwa', '123123')">
-                        <img src="/uploads/ithaqua_1fb3a18e3859fc2e3465550920a07806.jpg" alt="Итаква" style="border-radius: 50%; border: 1.5px solid #38bdf8;">
-                        <span>❄️ Итаква</span>
-                    </button>
+            <div class="form-group" id="loginPinGroup" style="display: none;">
+                <label for="loginSecurityPin" style="color: #38bdf8;">🛡️ Защитный 2FA PIN-код</label>
+                <div class="auth-input-shell" style="border-color: rgba(56, 189, 248, 0.5);">
+                    <span class="auth-input-prefix">🔑</span>
+                    <input type="password" id="loginSecurityPin" placeholder="Введите 4–8 значный PIN" maxlength="8" autocomplete="one-time-code">
                 </div>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-block btn-lg">
+            <button type="submit" class="btn btn-primary btn-block btn-lg auth-submit-btn">
                 <span>Войти в аккаунт</span>
                 <span class="btn-arrow">→</span>
             </button>
+
+            <div class="auth-demo-strip">
+                <span class="auth-demo-label">Быстрый демо-вход:</span>
+                <div class="auth-demo-pills">
+                    <button type="button" class="demo-pill" onclick="quickLoginAs('oleg')">
+                        <img src="/static/avatars/oleg.svg" alt="Oleg"><span>Олег</span>
+                    </button>
+                    <button type="button" class="demo-pill" onclick="quickLoginAs('alex')">
+                        <img src="/static/avatars/alex.svg" alt="Alex"><span>Алексей</span>
+                    </button>
+                    <button type="button" class="demo-pill" onclick="quickLoginAs('sophia')">
+                        <img src="/static/avatars/sophia.svg" alt="Sophia"><span>София</span>
+                    </button>
+                    <button type="button" class="demo-pill" onclick="fillAndLogin('itakwa', '123123')">
+                        <img src="/uploads/ithaqua_1fb3a18e3859fc2e3465550920a07806.jpg" alt="Итаква"><span>❄️ Итаква</span>
+                    </button>
+                </div>
+            </div>
         </form>
 
         <!-- Форма Регистрации -->
@@ -124,28 +119,67 @@
             <div class="form-row">
                 <div class="form-group">
                     <label for="regUsername">Логин*</label>
-                    <input type="text" id="regUsername" placeholder="ivan_dev" required pattern="^[a-zA-Z0-9_]{3,30}$">
+                    <div class="auth-input-shell">
+                        <span class="auth-input-prefix">@</span>
+                        <input type="text" id="regUsername" placeholder="ivan_dev" required pattern="^[a-zA-Z0-9_]{3,30}$" autocomplete="username">
+                    </div>
                 </div>
                 <div class="form-group">
-                    <label for="regDisplayName">Отображаемое имя*</label>
-                    <input type="text" id="regDisplayName" placeholder="Иван Петров" required>
+                    <label for="regDisplayName">Имя в профиле*</label>
+                    <div class="auth-input-shell">
+                        <input type="text" id="regDisplayName" placeholder="Иван Петров" required>
+                    </div>
                 </div>
             </div>
-            <div class="form-group">
-                <label for="regPassword">Пароль (от 6 символов)*</label>
-                <input type="password" id="regPassword" placeholder="Придумайте пароль" required minlength="6">
-            </div>
-            <div class="form-group">
-                <label for="regBio">О себе</label>
-                <input type="text" id="regBio" placeholder="Стек, интересы, проекты...">
-            </div>
-            <div class="form-group">
-                <label for="regAvatar">URL Аватарки (опционально)</label>
-                <input type="text" id="regAvatar" placeholder="https://... (необязательно)">
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="regPassword">Пароль (от 6 символов)*</label>
+                    <div class="auth-input-shell">
+                        <input type="password" id="regPassword" placeholder="Надёжный пароль" required minlength="6" oninput="updateRegPasswordStrength(this.value)" autocomplete="new-password">
+                        <button type="button" class="auth-eye-btn" onclick="togglePasswordVisibility('regPassword', this)" title="Показать/скрыть">👁</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="regPasswordConfirm">Повторите пароль*</label>
+                    <div class="auth-input-shell">
+                        <input type="password" id="regPasswordConfirm" placeholder="Повтор пароля" required minlength="6" autocomplete="new-password">
+                        <button type="button" class="auth-eye-btn" onclick="togglePasswordVisibility('regPasswordConfirm', this)" title="Показать/скрыть">👁</button>
+                    </div>
+                </div>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-block btn-lg">
-                <span>Создать аккаунт</span>
+            <div class="auth-strength-wrap">
+                <div class="auth-strength-bar"><div id="regPasswordStrengthFill" class="auth-strength-fill"></div></div>
+                <span id="regPasswordStrengthText" class="auth-strength-text">Введите пароль для оценки надёжности</span>
+            </div>
+
+            <div class="form-group">
+                <label for="regSecurityPin">🛡️ Защитный 2FA PIN-код (опционально, 4–8 символов)</label>
+                <div class="auth-input-shell">
+                    <span class="auth-input-prefix">🔑</span>
+                    <input type="password" id="regSecurityPin" placeholder="Доп. защита при входе (необязательно)" maxlength="8" autocomplete="off">
+                    <button type="button" class="auth-eye-btn" onclick="togglePasswordVisibility('regSecurityPin', this)" title="Показать/скрыть">👁</button>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="regBio">О себе</label>
+                    <div class="auth-input-shell">
+                        <input type="text" id="regBio" placeholder="Интересы, стек...">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="regAvatar">URL Аватарки</label>
+                    <div class="auth-input-shell">
+                        <input type="text" id="regAvatar" placeholder="https://... (необязательно)">
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg auth-submit-btn">
+                <span>Создать защищённый аккаунт</span>
                 <span class="btn-arrow">→</span>
             </button>
         </form>
@@ -817,6 +851,7 @@
             <button type="button" class="custom-tab-btn" id="tabCustomSocial" onclick="switchCustomTab('social')">🌐 Сети</button>
                         <button type="button" class="custom-tab-btn" id="tabCustomMusic" onclick="switchCustomTab('music')">🎵 Музыка</button>
             <button type="button" class="custom-tab-btn vip-studio-tab-btn" id="tabCustomVip" onclick="switchCustomTab('vip')"><span>👑 VIP Клуб</span></button>
+            <button type="button" class="custom-tab-btn" id="tabCustomSecurity" onclick="switchCustomTab('security')"><span>🛡️ Защита</span></button>
         </div>
 
         <form id="editProfileForm" novalidate onsubmit="handleProfileUpdate(event)">
@@ -1422,6 +1457,40 @@
                         <div class="vip-line-preview-sample" id="vipLinePreviewSample">
                             <span>Превью вида вашей публикации с выбранной линией в ленте</span>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВКЛАДКА 10: Безопасность аккаунта -->
+            <div id="customPaneSecurity" class="custom-pane" style="display: none;">
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div style="padding: 1rem; background: rgba(0, 240, 255, 0.05); border: 1px solid rgba(0, 240, 255, 0.2); border-radius: 14px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                            <span style="font-weight: 700; font-size: 0.92rem; color: #38bdf8;">🛡️ Двухфакторный PIN-код (2FA)</span>
+                            <span id="secPinStatusBadge" style="font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); color: var(--text-dim);">Не задан</span>
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <input type="password" id="secPinInput" placeholder="Новый PIN (4–8 символов) или пусто чтобы отключить" maxlength="8" style="flex: 1; min-width: 180px;">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="saveSecurityPin()">Сохранить PIN</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="disableSecurityPin()">Отключить</button>
+                        </div>
+                    </div>
+
+                    <div style="padding: 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px;">
+                        <div style="font-weight: 700; font-size: 0.92rem; margin-bottom: 0.75rem;">🔐 Смена пароля</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                            <input type="password" id="secCurrentPassword" placeholder="Текущий пароль">
+                            <input type="password" id="secNewPassword" placeholder="Новый пароль (от 6 симв.)">
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" style="margin-top: 0.65rem;" onclick="changeAccountPassword()">Обновить пароль</button>
+                    </div>
+
+                    <div style="padding: 1rem; background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <div>
+                            <div style="font-weight: 700; font-size: 0.9rem; color: #fca5a5;">🚪 Активные сеансы</div>
+                            <div style="font-size: 0.76rem; color: var(--text-dim);">Завершить вход на всех остальных устройствах</div>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" style="border-color: rgba(239, 68, 68, 0.5); color: #fca5a5;" onclick="revokeOtherSessions()">Выйти везде, кроме этого</button>
                     </div>
                 </div>
             </div>
@@ -3552,7 +3621,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v23"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v24"></script>
 
 
 <!-- ==========================================
@@ -4331,9 +4400,13 @@
             <div class="form-group">
                 <label style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600;">Обложка подборки (URL или файл):</label>
                 <div style="display: flex; gap: 8px;">
-                    <input type="text" id="colFormCoverUrl" placeholder="https://... или выберите файл" style="flex: 1;">
+                    <input type="text" id="colFormCoverUrl" placeholder="https://... или выберите файл" style="flex: 1;" oninput="updateCollectionCoverPreview(this.value)">
                     <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('colCoverFileInput').click()">📁 Файл</button>
                     <input type="file" id="colCoverFileInput" accept="image/*" style="display: none;" onchange="handleCollectionCoverUpload(event)">
+                </div>
+                <div id="colCoverPreviewBox" style="display: none; margin-top: 8px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12); max-height: 120px; position: relative;">
+                    <img id="colCoverPreviewImg" src="" alt="Обложка подборки" style="width: 100%; height: 110px; object-fit: cover; display: block;">
+                    <button type="button" onclick="updateCollectionCoverPreview(''); document.getElementById('colFormCoverUrl').value='';" style="position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.7); color: #fff; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer;" title="Убрать обложку">✕</button>
                 </div>
             </div>
 

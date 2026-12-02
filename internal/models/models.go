@@ -388,6 +388,8 @@ type RegisterRequest struct {
 
 	Password string `json:"password"`
 
+	SecurityPIN string `json:"security_pin,omitempty"`
+
 	Bio string `json:"bio"`
 
 	AvatarURL string `json:"avatar_url"`
@@ -397,6 +399,8 @@ type LoginRequest struct {
 	Username string `json:"username"`
 
 	Password string `json:"password"`
+
+	SecurityPIN string `json:"security_pin,omitempty"`
 }
 
 type AuthResponse struct {
