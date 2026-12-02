@@ -13990,8 +13990,20 @@ async function openSaveToCollectionModal(postId) {
         ]);
 
         const cols = colsRes.ok ? await colsRes.json() : [];
-        const inStatus = statusRes.ok ? await statusRes.json() : {};
-        const isSavedAnywhere = Object.values(inStatus).some(v => v === true);
+        const inStatusRaw = statusRes.ok ? await statusRes.json() : [];
+        const statusMap = {};
+        if (Array.isArray(inStatusRaw)) {
+            inStatusRaw.forEach(item => {
+                if (item && item.id !== undefined) {
+                    statusMap[item.id] = !!item.is_saved;
+                }
+            });
+        } else if (inStatusRaw && typeof inStatusRaw === 'object') {
+            Object.entries(inStatusRaw).forEach(([k, v]) => {
+                statusMap[k] = !!v;
+            });
+        }
+        const isSavedAnywhere = Object.values(statusMap).some(v => v === true);
         updatePostBookmarkUI(postId, isSavedAnywhere);
 
         if (!cols || cols.length === 0) {
@@ -14000,7 +14012,7 @@ async function openSaveToCollectionModal(postId) {
         }
 
         listContainer.innerHTML = cols.map(c => {
-            const isIn = inStatus[c.id] === true;
+            const isIn = statusMap[c.id] === true;
             return `
                 <div class="col-check-item ${isIn ? 'in-collection' : ''}" onclick="togglePostInCollection(${c.id}, ${postId}, ${isIn})">
                     <div>
