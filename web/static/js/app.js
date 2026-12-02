@@ -451,8 +451,14 @@ function updateImagePreview() {
 async function handleComposerFileUpload(e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    await uploadSingleFile(file);
     e.target.value = '';
+    if (file.type.startsWith('image/') && file.type !== 'image/gif' && typeof openPhotoEditorForFile === 'function') {
+        openPhotoEditorForFile(file, async (editedFile) => {
+            await uploadSingleFile(editedFile);
+        });
+        return;
+    }
+    await uploadSingleFile(file);
 }
 
 async function uploadSingleFile(file) {
@@ -5065,11 +5071,14 @@ async function uploadProfSingleImage(file) {
 async function handleProfComposerFileUpload(e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    try {
-        await uploadProfSingleImage(file);
-    } finally {
-        e.target.value = '';
+    e.target.value = '';
+    if (file.type.startsWith('image/') && file.type !== 'image/gif' && typeof openPhotoEditorForFile === 'function') {
+        openPhotoEditorForFile(file, async (editedFile) => {
+            await uploadProfSingleImage(editedFile);
+        });
+        return;
     }
+    await uploadProfSingleImage(file);
 }
 
 function clearProfComposerFile() {
@@ -7316,7 +7325,19 @@ function clearChatFile() {
 async function handleChatFileUpload(e) {
     const file = e.target.files && e.target.files[0];
     if (!file || !activeChatUserId) return;
+    e.target.value = '';
 
+    if (file.type.startsWith('image/') && file.type !== 'image/gif' && typeof openPhotoEditorForFile === 'function') {
+        openPhotoEditorForFile(file, async (editedFile) => {
+            await uploadChatFileDirectly(editedFile);
+        });
+        return;
+    }
+    await uploadChatFileDirectly(file);
+}
+
+async function uploadChatFileDirectly(file) {
+    if (!file || !activeChatUserId) return;
     const isAudio = file.type.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|flac|aac|webm)$/i.test(file.name);
     const formData = new FormData();
     formData.append('file', file);
@@ -7362,8 +7383,6 @@ async function handleChatFileUpload(e) {
         }
     } catch (err) {
         showToast(err.message, 'error');
-    } finally {
-        e.target.value = '';
     }
 }
 
@@ -10236,7 +10255,19 @@ function clearChannelComposerMusic() {
 }
 
 async function handleChannelComposerFileUpload(e) {
-    const file = e.target.files[0];
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    e.target.value = '';
+    if (file.type.startsWith('image/') && file.type !== 'image/gif' && typeof openPhotoEditorForFile === 'function') {
+        openPhotoEditorForFile(file, async (editedFile) => {
+            await uploadChannelComposerImage(editedFile);
+        });
+        return;
+    }
+    await uploadChannelComposerImage(file);
+}
+
+async function uploadChannelComposerImage(file) {
     if (!file) return;
     const formData = new FormData();
     formData.append('file', file);
@@ -15317,3 +15348,407 @@ async function unbanUserInChannel(userId) {
     }
 }
 
+
+// ==========================================================================
+// INTERACTIVE PHOTO EDITOR BEFORE SEND (VIEW, ZOOM, CROP, DRAW, ROTATE, FLIP)
+// ==========================================================================
+let photoEditorMode = 'view'; // 'view' | 'crop' | 'draw'
+let photoEditorZoom = 1;
+let photoEditorAspect = 'free';
+let photoEditorBrushColor = '#00f0ff';
+let photoEditorBrushSize = 6;
+let photoEditorSourceFile = null;
+let photoEditorOriginalImg = null;
+let photoEditorOnConfirm = null;
+let photoEditorHistory = [];
+let photoEditorEventsBound = false;
+
+let peCropRect = null; // { x, y, w, h } in canvas pixel coordinates
+let peIsInteracting = false;
+let peStartCanvasX = 0;
+let peStartCanvasY = 0;
+let peLastDrawX = 0;
+let peLastDrawY = 0;
+
+function openPhotoEditorForFile(file, onConfirmCallback) {
+    const modal = document.getElementById('photoEditorModal');
+    const canvas = document.getElementById('photoEditorCanvas');
+    if (!modal || !canvas || !file) {
+        if (typeof onConfirmCallback === 'function') onConfirmCallback(file);
+        return;
+    }
+
+    photoEditorSourceFile = file;
+    photoEditorOnConfirm = onConfirmCallback;
+    photoEditorHistory = [];
+    peCropRect = null;
+    setPhotoEditorZoom(1);
+    setPhotoEditorMode('view');
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+            photoEditorOriginalImg = img;
+            drawImageToPhotoEditorCanvas(img);
+            pushPhotoEditorHistory();
+            bindPhotoEditorCanvasEvents();
+            modal.style.display = 'flex';
+        };
+        img.onerror = () => {
+            showToast('Не удалось открыть изображение для предпросмотра', 'error');
+            if (typeof onConfirmCallback === 'function') onConfirmCallback(file);
+        };
+        img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function closePhotoEditorModal() {
+    const modal = document.getElementById('photoEditorModal');
+    if (modal) modal.style.display = 'none';
+    photoEditorOnConfirm = null;
+    photoEditorSourceFile = null;
+    peCropRect = null;
+    hidePhotoEditorCropBox();
+}
+
+function drawImageToPhotoEditorCanvas(img) {
+    const canvas = document.getElementById('photoEditorCanvas');
+    if (!canvas || !img) return;
+    const maxDim = 1600;
+    let w = img.naturalWidth || img.width;
+    let h = img.naturalHeight || img.height;
+    if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+    }
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    updatePhotoEditorDimsLabel();
+}
+
+function updatePhotoEditorDimsLabel() {
+    const canvas = document.getElementById('photoEditorCanvas');
+    const label = document.getElementById('photoEditorDimsLabel');
+    if (canvas && label) {
+        label.textContent = `${canvas.width} × ${canvas.height}`;
+    }
+}
+
+function pushPhotoEditorHistory() {
+    const canvas = document.getElementById('photoEditorCanvas');
+    if (!canvas || !canvas.width || !canvas.height) return;
+    const snap = document.createElement('canvas');
+    snap.width = canvas.width;
+    snap.height = canvas.height;
+    snap.getContext('2d').drawImage(canvas, 0, 0);
+    photoEditorHistory.push(snap);
+    if (photoEditorHistory.length > 12) {
+        photoEditorHistory.shift();
+    }
+}
+
+function undoPhotoEditor() {
+    const canvas = document.getElementById('photoEditorCanvas');
+    if (!canvas || photoEditorHistory.length <= 1) {
+        showToast('Нечего отменять', 'info');
+        return;
+    }
+    photoEditorHistory.pop();
+    const prev = photoEditorHistory[photoEditorHistory.length - 1];
+    canvas.width = prev.width;
+    canvas.height = prev.height;
+    canvas.getContext('2d').drawImage(prev, 0, 0);
+    peCropRect = null;
+    hidePhotoEditorCropBox();
+    updatePhotoEditorDimsLabel();
+}
+
+function resetPhotoEditor() {
+    if (!photoEditorOriginalImg) return;
+    drawImageToPhotoEditorCanvas(photoEditorOriginalImg);
+    photoEditorHistory = [];
+    pushPhotoEditorHistory();
+    peCropRect = null;
+    hidePhotoEditorCropBox();
+    setPhotoEditorZoom(1);
+    showToast('Изображение сброшено к оригиналу', 'info');
+}
+
+function setPhotoEditorMode(mode) {
+    photoEditorMode = mode;
+    document.querySelectorAll('[data-pe-mode]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-pe-mode') === mode);
+    });
+    const subView = document.getElementById('peSubbarView');
+    const subCrop = document.getElementById('peSubbarCrop');
+    const subDraw = document.getElementById('peSubbarDraw');
+    if (subView) subView.style.display = (mode === 'view') ? 'flex' : 'none';
+    if (subCrop) subCrop.style.display = (mode === 'crop') ? 'flex' : 'none';
+    if (subDraw) subDraw.style.display = (mode === 'draw') ? 'flex' : 'none';
+
+    const canvas = document.getElementById('photoEditorCanvas');
+    if (canvas) {
+        canvas.style.cursor = (mode === 'crop' || mode === 'draw') ? 'crosshair' : 'default';
+    }
+    if (mode !== 'crop') {
+        peCropRect = null;
+        hidePhotoEditorCropBox();
+    } else {
+        setPhotoEditorZoom(1);
+    }
+}
+
+function setPhotoEditorZoom(val) {
+    photoEditorZoom = Math.max(1, Math.min(3, val || 1));
+    const wrap = document.getElementById('photoEditorCanvasWrap');
+    const range = document.getElementById('peZoomRange');
+    const label = document.getElementById('peZoomLabel');
+    if (wrap) {
+        wrap.style.transform = `scale(${photoEditorZoom})`;
+    }
+    if (range) range.value = photoEditorZoom;
+    if (label) label.textContent = `${Math.round(photoEditorZoom * 100)}%`;
+}
+
+function setPhotoEditorAspect(aspect) {
+    photoEditorAspect = aspect;
+    document.querySelectorAll('[data-pe-aspect]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-pe-aspect') === aspect);
+    });
+}
+
+function setPhotoEditorBrushColor(color) {
+    photoEditorBrushColor = color;
+    const picker = document.getElementById('peBrushColorPicker');
+    if (picker) picker.value = color;
+    document.querySelectorAll('.photo-editor-color-dot').forEach(dot => {
+        dot.classList.toggle('active', (dot.getAttribute('data-pe-color') || '').toLowerCase() === color.toLowerCase());
+    });
+}
+
+function setPhotoEditorBrushSize(size) {
+    photoEditorBrushSize = Math.max(2, Math.min(24, size || 6));
+    const label = document.getElementById('peBrushSizeLabel');
+    if (label) label.textContent = `${photoEditorBrushSize}px`;
+}
+
+function rotatePhotoEditor(deg) {
+    const canvas = document.getElementById('photoEditorCanvas');
+    if (!canvas) return;
+    const temp = document.createElement('canvas');
+    temp.width = canvas.width;
+    temp.height = canvas.height;
+    temp.getContext('2d').drawImage(canvas, 0, 0);
+
+    const rad = (deg * Math.PI) / 180;
+    const swap = Math.abs(deg) % 180 === 90;
+    canvas.width = swap ? temp.height : temp.width;
+    canvas.height = swap ? temp.width : temp.height;
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(rad);
+    ctx.drawImage(temp, -temp.width / 2, -temp.height / 2);
+    ctx.restore();
+
+    peCropRect = null;
+    hidePhotoEditorCropBox();
+    pushPhotoEditorHistory();
+    updatePhotoEditorDimsLabel();
+}
+
+function flipPhotoEditor() {
+    const canvas = document.getElementById('photoEditorCanvas');
+    if (!canvas) return;
+    const temp = document.createElement('canvas');
+    temp.width = canvas.width;
+    temp.height = canvas.height;
+    temp.getContext('2d').drawImage(canvas, 0, 0);
+
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(temp, 0, 0);
+    ctx.restore();
+
+    peCropRect = null;
+    hidePhotoEditorCropBox();
+    pushPhotoEditorHistory();
+}
+
+function hidePhotoEditorCropBox() {
+    const box = document.getElementById('photoEditorCropBox');
+    if (box) box.style.display = 'none';
+}
+
+function renderPhotoEditorCropBox() {
+    const canvas = document.getElementById('photoEditorCanvas');
+    const box = document.getElementById('photoEditorCropBox');
+    if (!canvas || !box || !peCropRect || peCropRect.w < 4 || peCropRect.h < 4) {
+        hidePhotoEditorCropBox();
+        return;
+    }
+    const scaleX = canvas.clientWidth / canvas.width;
+    const scaleY = canvas.clientHeight / canvas.height;
+    box.style.display = 'block';
+    box.style.left = `${peCropRect.x * scaleX}px`;
+    box.style.top = `${peCropRect.y * scaleY}px`;
+    box.style.width = `${peCropRect.w * scaleX}px`;
+    box.style.height = `${peCropRect.h * scaleY}px`;
+}
+
+function applyPhotoEditorCrop() {
+    const canvas = document.getElementById('photoEditorCanvas');
+    if (!canvas || !peCropRect || peCropRect.w < 10 || peCropRect.h < 10) {
+        showToast('Выделите область на фото для кадрирования', 'info');
+        return;
+    }
+    const sx = Math.max(0, Math.round(peCropRect.x));
+    const sy = Math.max(0, Math.round(peCropRect.y));
+    const sw = Math.min(canvas.width - sx, Math.round(peCropRect.w));
+    const sh = Math.min(canvas.height - sy, Math.round(peCropRect.h));
+    if (sw < 10 || sh < 10) return;
+
+    const temp = document.createElement('canvas');
+    temp.width = sw;
+    temp.height = sh;
+    temp.getContext('2d').drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+    canvas.width = sw;
+    canvas.height = sh;
+    canvas.getContext('2d').drawImage(temp, 0, 0);
+
+    peCropRect = null;
+    hidePhotoEditorCropBox();
+    pushPhotoEditorHistory();
+    updatePhotoEditorDimsLabel();
+    setPhotoEditorMode('view');
+    showToast('Фото кадрировано ✂️', 'success');
+}
+
+function getPhotoEditorCanvasCoords(e) {
+    const canvas = document.getElementById('photoEditorCanvas');
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(canvas.width, ((e.clientX - rect.left) / rect.width) * canvas.width));
+    const y = Math.max(0, Math.min(canvas.height, ((e.clientY - rect.top) / rect.height) * canvas.height));
+    return { x, y };
+}
+
+function bindPhotoEditorCanvasEvents() {
+    if (photoEditorEventsBound) return;
+    const canvas = document.getElementById('photoEditorCanvas');
+    if (!canvas) return;
+    photoEditorEventsBound = true;
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (photoEditorMode === 'view') return;
+        e.preventDefault();
+        peIsInteracting = true;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+        const { x, y } = getPhotoEditorCanvasCoords(e);
+        peStartCanvasX = x;
+        peStartCanvasY = y;
+
+        if (photoEditorMode === 'draw') {
+            peLastDrawX = x;
+            peLastDrawY = y;
+            const ctx = canvas.getContext('2d');
+            const scaleFactor = Math.max(1, canvas.width / Math.max(1, canvas.clientWidth));
+            ctx.beginPath();
+            ctx.arc(x, y, (photoEditorBrushSize * scaleFactor) / 2, 0, Math.PI * 2);
+            ctx.fillStyle = photoEditorBrushColor;
+            ctx.fill();
+        } else if (photoEditorMode === 'crop') {
+            peCropRect = { x, y, w: 0, h: 0 };
+            renderPhotoEditorCropBox();
+        }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+        if (!peIsInteracting || photoEditorMode === 'view') return;
+        e.preventDefault();
+        const { x, y } = getPhotoEditorCanvasCoords(e);
+
+        if (photoEditorMode === 'draw') {
+            const ctx = canvas.getContext('2d');
+            const scaleFactor = Math.max(1, canvas.width / Math.max(1, canvas.clientWidth));
+            ctx.beginPath();
+            ctx.moveTo(peLastDrawX, peLastDrawY);
+            ctx.lineTo(x, y);
+            ctx.strokeStyle = photoEditorBrushColor;
+            ctx.lineWidth = photoEditorBrushSize * scaleFactor;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            peLastDrawX = x;
+            peLastDrawY = y;
+        } else if (photoEditorMode === 'crop') {
+            let dx = x - peStartCanvasX;
+            let dy = y - peStartCanvasY;
+            if (photoEditorAspect !== 'free') {
+                const ratio = parseFloat(photoEditorAspect) || 1;
+                const signY = dy >= 0 ? 1 : -1;
+                dy = (Math.abs(dx) / ratio) * signY;
+            }
+            const rx = dx >= 0 ? peStartCanvasX : peStartCanvasX + dx;
+            const ry = dy >= 0 ? peStartCanvasY : peStartCanvasY + dy;
+            const rw = Math.abs(dx);
+            const rh = Math.abs(dy);
+            peCropRect = {
+                x: Math.max(0, rx),
+                y: Math.max(0, ry),
+                w: Math.min(canvas.width - Math.max(0, rx), rw),
+                h: Math.min(canvas.height - Math.max(0, ry), rh)
+            };
+            renderPhotoEditorCropBox();
+        }
+    });
+
+    const endInteraction = (e) => {
+        if (!peIsInteracting) return;
+        peIsInteracting = false;
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (photoEditorMode === 'draw') {
+            pushPhotoEditorHistory();
+        }
+    };
+
+    canvas.addEventListener('pointerup', endInteraction);
+    canvas.addEventListener('pointercancel', endInteraction);
+}
+
+function confirmPhotoEditor() {
+    const canvas = document.getElementById('photoEditorCanvas');
+    const cb = photoEditorOnConfirm;
+    const origName = (photoEditorSourceFile && photoEditorSourceFile.name) ? photoEditorSourceFile.name : 'edited_photo.png';
+    if (!canvas || !cb) {
+        closePhotoEditorModal();
+        return;
+    }
+
+    const mimeType = (photoEditorSourceFile && photoEditorSourceFile.type === 'image/png') ? 'image/png' : 'image/jpeg';
+    const confirmBtn = document.getElementById('peConfirmBtn');
+    if (confirmBtn) confirmBtn.disabled = true;
+
+    canvas.toBlob((blob) => {
+        if (confirmBtn) confirmBtn.disabled = false;
+        if (!blob) {
+            showToast('Ошибка при сохранении изображения', 'error');
+            return;
+        }
+        const ext = mimeType === 'image/png' ? '.png' : '.jpg';
+        const baseName = origName.replace(/\.[^/.]+$/, '');
+        const editedFile = new File([blob], `${baseName}_edited${ext}`, { type: mimeType });
+        closePhotoEditorModal();
+        cb(editedFile);
+    }, mimeType, 0.92);
+}

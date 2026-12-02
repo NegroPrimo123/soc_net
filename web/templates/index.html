@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v20">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v21">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -614,6 +614,84 @@
     </div>
     <div class="lightbox-image-container" onclick="if(event.target===this)closeImageLightbox()">
         <img id="lightboxTargetImage" src="" alt="Full view" class="lightbox-image">
+    </div>
+</div>
+
+<!-- ==========================================
+     ФОТОРЕДАКТОР ПЕРЕД ОТПРАВКОЙ (ПРОСМОТР, КАДРИРОВАНИЕ, РИСОВАНИЕ)
+========================================== -->
+<div id="photoEditorModal" class="modal-overlay" style="display: none; z-index: 2200;" onclick="if(event.target===this)closePhotoEditorModal()">
+    <div class="modal-card photo-editor-modal-card">
+        <button type="button" class="modal-close-btn" onclick="closePhotoEditorModal()" title="Закрыть">✕</button>
+        <div class="modal-header" style="margin-bottom: 0.75rem; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 32px;">
+            <div>
+                <div class="modal-header-badge">🖼️ СТУДИЯ ПЕРЕД ОТПРАВКОЙ</div>
+                <h3 style="margin: 4px 0 0; font-size: 1.15rem;">Просмотр и редактирование фото</h3>
+            </div>
+            <span id="photoEditorDimsLabel" style="font-size: 0.76rem; color: var(--text-dim); font-family: monospace; background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);">0 × 0</span>
+        </div>
+
+        <!-- Панель инструментов -->
+        <div class="photo-editor-toolbar">
+            <div class="photo-editor-mode-group">
+                <button type="button" class="photo-editor-tool-btn active" data-pe-mode="view" onclick="setPhotoEditorMode('view')">🔍 Просмотр</button>
+                <button type="button" class="photo-editor-tool-btn" data-pe-mode="crop" onclick="setPhotoEditorMode('crop')">✂️ Кадрировать</button>
+                <button type="button" class="photo-editor-tool-btn" data-pe-mode="draw" onclick="setPhotoEditorMode('draw')">✏️ Рисовать</button>
+            </div>
+            <div class="photo-editor-actions-group">
+                <button type="button" class="photo-editor-tool-btn" onclick="rotatePhotoEditor(90)" title="Повернуть на 90°">↻ 90°</button>
+                <button type="button" class="photo-editor-tool-btn" onclick="flipPhotoEditor()" title="Отразить по горизонтали">⇄ Отразить</button>
+                <button type="button" class="photo-editor-tool-btn" onclick="undoPhotoEditor()" id="peUndoBtn" title="Отменить действие">↩️ Отменить</button>
+                <button type="button" class="photo-editor-tool-btn" onclick="resetPhotoEditor()" title="Сбросить к оригиналу">↺ Сброс</button>
+            </div>
+        </div>
+
+        <!-- Контекстная панель настроек активного режима -->
+        <div class="photo-editor-subbar" id="peSubbarView">
+            <span style="font-size: 0.78rem; color: var(--text-dim);">Масштаб:</span>
+            <input type="range" id="peZoomRange" min="1" max="3" step="0.1" value="1" oninput="setPhotoEditorZoom(Number(this.value))" style="width: 140px; accent-color: var(--accent-neon);">
+            <strong id="peZoomLabel" style="font-size: 0.78rem; color: var(--accent-neon); min-width: 42px;">100%</strong>
+            <button type="button" class="btn btn-outline btn-xs" onclick="setPhotoEditorZoom(1)">1:1</button>
+        </div>
+
+        <div class="photo-editor-subbar" id="peSubbarCrop" style="display: none;">
+            <span style="font-size: 0.78rem; color: var(--text-dim);">Пропорции:</span>
+            <button type="button" class="choice-chip active" data-pe-aspect="free" onclick="setPhotoEditorAspect('free')">Свободно</button>
+            <button type="button" class="choice-chip" data-pe-aspect="1" onclick="setPhotoEditorAspect('1')">1:1</button>
+            <button type="button" class="choice-chip" data-pe-aspect="1.3333" onclick="setPhotoEditorAspect('1.3333')">4:3</button>
+            <button type="button" class="choice-chip" data-pe-aspect="1.7778" onclick="setPhotoEditorAspect('1.7778')">16:9</button>
+            <button type="button" class="btn btn-primary btn-xs" id="peApplyCropBtn" onclick="applyPhotoEditorCrop()" style="margin-left: auto;">✓ Применить обрезку</button>
+        </div>
+
+        <div class="photo-editor-subbar" id="peSubbarDraw" style="display: none;">
+            <span style="font-size: 0.78rem; color: var(--text-dim);">Цвет:</span>
+            <span class="photo-editor-color-dot active" data-pe-color="#00f0ff" style="background: #00f0ff;" onclick="setPhotoEditorBrushColor('#00f0ff')"></span>
+            <span class="photo-editor-color-dot" data-pe-color="#ff0055" style="background: #ff0055;" onclick="setPhotoEditorBrushColor('#ff0055')"></span>
+            <span class="photo-editor-color-dot" data-pe-color="#facc15" style="background: #facc15;" onclick="setPhotoEditorBrushColor('#facc15')"></span>
+            <span class="photo-editor-color-dot" data-pe-color="#10b981" style="background: #10b981;" onclick="setPhotoEditorBrushColor('#10b981')"></span>
+            <span class="photo-editor-color-dot" data-pe-color="#ffffff" style="background: #ffffff;" onclick="setPhotoEditorBrushColor('#ffffff')"></span>
+            <span class="photo-editor-color-dot" data-pe-color="#000000" style="background: #000000;" onclick="setPhotoEditorBrushColor('#000000')"></span>
+            <input type="color" id="peBrushColorPicker" value="#00f0ff" oninput="setPhotoEditorBrushColor(this.value)" style="width: 26px; height: 24px; border: none; background: none; cursor: pointer;">
+            <span style="font-size: 0.78rem; color: var(--text-dim); margin-left: 8px;">Толщина:</span>
+            <input type="range" id="peBrushSizeRange" min="2" max="24" step="1" value="6" oninput="setPhotoEditorBrushSize(Number(this.value))" style="width: 90px; accent-color: var(--accent-neon);">
+            <strong id="peBrushSizeLabel" style="font-size: 0.78rem; color: var(--accent-neon);">6px</strong>
+        </div>
+
+        <!-- Холст -->
+        <div class="photo-editor-stage" id="photoEditorStage">
+            <div class="photo-editor-canvas-wrap" id="photoEditorCanvasWrap">
+                <canvas id="photoEditorCanvas"></canvas>
+                <div id="photoEditorCropBox" class="photo-editor-crop-box" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- Подвал -->
+        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.08);">
+            <button type="button" class="btn btn-secondary" onclick="closePhotoEditorModal()">Отмена</button>
+            <button type="button" class="btn btn-primary" id="peConfirmBtn" onclick="confirmPhotoEditor()">
+                <span>✓ Прикрепить фото</span>
+            </button>
+        </div>
     </div>
 </div>
 
@@ -3469,7 +3547,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v20"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v21"></script>
 
 
 <!-- ==========================================
