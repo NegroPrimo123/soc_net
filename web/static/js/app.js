@@ -448,17 +448,77 @@ function updateImagePreview() {
     }
 }
 
+async function uploadBatchFilesToServer(files) {
+    const uploadedUrls = [];
+    let lastData = null;
+    for (const f of files) {
+        if (f.size > 30 * 1024 * 1024) {
+            showToast(`Файл ${f.name} превышает 30 МБ`, 'error');
+            continue;
+        }
+        const formData = new FormData();
+        formData.append('file', f);
+        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || 'Ошибка загрузки файла');
+        }
+        const data = await res.json();
+        uploadedUrls.push(data.url);
+        lastData = data;
+    }
+    return { uploadedUrls, lastData };
+}
+
 async function handleComposerFileUpload(e) {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
     e.target.value = '';
-    if (file.type.startsWith('image/') && file.type !== 'image/gif' && typeof openPhotoEditorForFile === 'function') {
-        openPhotoEditorForFile(file, async (editedFile) => {
-            await uploadSingleFile(editedFile);
-        });
+
+    const editableImages = files.filter(f => f.type.startsWith('image/') && f.type !== 'image/gif');
+    const otherFiles = files.filter(f => !f.type.startsWith('image/') || f.type === 'image/gif');
+
+    const processAll = async (editedImages) => {
+        const allFiles = [...editedImages, ...otherFiles];
+        if (allFiles.length === 1 && otherFiles.length === 1) {
+            await uploadSingleFile(allFiles[0]);
+            return;
+        }
+        if (!window.IS_AUTHENTICATED) {
+            showToast('Пожалуйста, войдите в аккаунт для загрузки файлов 🔐', 'error');
+            openAuthModal('login');
+            return;
+        }
+        showToast(`Загрузка ${allFiles.length} фото...`, 'info');
+        try {
+            const { uploadedUrls, lastData } = await uploadBatchFilesToServer(allFiles);
+            if (uploadedUrls.length === 0) return;
+            currentUploadedFileUrl = uploadedUrls.join('|');
+            const previewBox = document.getElementById('composerUploadPreview');
+            const previewImg = document.getElementById('composerPreviewImg');
+            const previewName = document.getElementById('composerPreviewName');
+            const previewSize = document.getElementById('composerPreviewSize');
+            if (previewBox && previewName && previewSize) {
+                previewName.textContent = uploadedUrls.length > 1 ? `Выбрано фото: ${uploadedUrls.length}` : (lastData?.filename || allFiles[0].name);
+                previewSize.textContent = uploadedUrls.length > 1 ? 'Группа фото' : formatBytes(lastData?.size || allFiles[0].size);
+                if (previewImg) {
+                    previewImg.src = uploadedUrls[0];
+                    previewImg.style.display = 'block';
+                }
+                previewBox.style.display = 'block';
+            }
+            expandComposer();
+            showToast(uploadedUrls.length > 1 ? `Прикреплено ${uploadedUrls.length} фото!` : 'Файл успешно прикреплен! 📎', 'success');
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    };
+
+    if (editableImages.length > 0 && typeof openPhotoEditorForFiles === 'function') {
+        openPhotoEditorForFiles(editableImages, processAll);
         return;
     }
-    await uploadSingleFile(file);
+    await processAll([]);
 }
 
 async function uploadSingleFile(file) {
@@ -2190,11 +2250,16 @@ function createPostElement(post) {
     }
 
     let mediaHtml = '';
-    if (finalImageUrl) {
+    const imageList = finalImageUrl ? finalImageUrl.split('|').map(u => u.trim()).filter(Boolean) : [];
+    if (imageList.length > 0) {
         const postAuthor = post.user ? (post.user.display_name || post.user.username) : 'Медиа';
+        const gridClass = imageList.length > 1 ? 'post-media-grid' : '';
+        const imgsHtml = imageList.map(imgUrl =>
+            `<img src="${escapeHtml(imgUrl)}" alt="Медиа" loading="lazy" onclick="openImageLightbox('${escapeHtml(imgUrl)}', '${escapeHtml(postAuthor)} • Фото')">`
+        ).join('');
         mediaHtml = `
-            <div class="post-media" id="post-media-${post.id}">
-                <img src="${escapeHtml(finalImageUrl)}" alt="Медиа" loading="lazy" onclick="openImageLightbox('${escapeHtml(finalImageUrl)}', '${escapeHtml(postAuthor)} • Фото')">
+            <div class="post-media ${gridClass}" id="post-media-${post.id}">
+                ${imgsHtml}
             </div>
         `;
     }
@@ -2224,8 +2289,8 @@ function createPostElement(post) {
                     </button>
                     <div class="post-dropdown-divider"></div>
                 ` : ''}
-                ${finalImageUrl ? `
-                    <button type="button" class="post-dropdown-item" onclick="downloadPostImage('${escapeHtml(finalImageUrl)}')">
+                ${imageList.length > 0 ? `
+                    <button type="button" class="post-dropdown-item" onclick="downloadPostImage('${escapeHtml(imageList[0])}')">
                         <span>Сохранить фото</span>
                     </button>
                 ` : ''}
@@ -5069,16 +5134,53 @@ async function uploadProfSingleImage(file) {
 }
 
 async function handleProfComposerFileUpload(e) {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
     e.target.value = '';
-    if (file.type.startsWith('image/') && file.type !== 'image/gif' && typeof openPhotoEditorForFile === 'function') {
-        openPhotoEditorForFile(file, async (editedFile) => {
-            await uploadProfSingleImage(editedFile);
-        });
+
+    const editableImages = files.filter(f => f.type.startsWith('image/') && f.type !== 'image/gif');
+    const otherFiles = files.filter(f => !f.type.startsWith('image/') || f.type === 'image/gif');
+
+    const processAll = async (editedImages) => {
+        const allFiles = [...editedImages, ...otherFiles];
+        if (allFiles.length === 1) {
+            await uploadProfSingleImage(allFiles[0]);
+            return;
+        }
+        if (!window.IS_AUTHENTICATED) {
+            showToast('Пожалуйста, войдите в аккаунт для загрузки файлов 🔐', 'error');
+            openAuthModal('login');
+            return;
+        }
+        showToast(`Загрузка ${allFiles.length} фото...`, 'info');
+        try {
+            const { uploadedUrls } = await uploadBatchFilesToServer(allFiles);
+            if (uploadedUrls.length === 0) return;
+            currentProfUploadedImageUrl = uploadedUrls.join('|');
+            const previewBox = document.getElementById('profUploadPreview');
+            const previewImg = document.getElementById('profPreviewImg');
+            const previewName = document.getElementById('profPreviewName');
+            const previewSize = document.getElementById('profPreviewSize');
+            if (previewBox && previewName && previewSize) {
+                previewName.textContent = `Выбрано фото: ${uploadedUrls.length}`;
+                previewSize.textContent = 'Группа фото';
+                if (previewImg) {
+                    previewImg.src = uploadedUrls[0];
+                    previewImg.style.display = 'block';
+                }
+                previewBox.style.display = 'block';
+            }
+            showToast(`Прикреплено ${uploadedUrls.length} фото`, 'success');
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    };
+
+    if (editableImages.length > 0 && typeof openPhotoEditorForFiles === 'function') {
+        openPhotoEditorForFiles(editableImages, processAll);
         return;
     }
-    await uploadProfSingleImage(file);
+    await processAll([]);
 }
 
 function clearProfComposerFile() {
@@ -7323,17 +7425,42 @@ function clearChatFile() {
 
 // Загрузка фото/файла/аудио в чат через единую скрепку 📎
 async function handleChatFileUpload(e) {
-    const file = e.target.files && e.target.files[0];
-    if (!file || !activeChatUserId) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0 || !activeChatUserId) return;
     e.target.value = '';
 
-    if (file.type.startsWith('image/') && file.type !== 'image/gif' && typeof openPhotoEditorForFile === 'function') {
-        openPhotoEditorForFile(file, async (editedFile) => {
-            await uploadChatFileDirectly(editedFile);
-        });
+    const editableImages = files.filter(f => f.type.startsWith('image/') && f.type !== 'image/gif');
+    const otherFiles = files.filter(f => !f.type.startsWith('image/') || f.type === 'image/gif');
+
+    const processAll = async (editedImages) => {
+        const allFiles = [...editedImages, ...otherFiles];
+        if (allFiles.length === 1) {
+            await uploadChatFileDirectly(allFiles[0]);
+            return;
+        }
+        showToast(`Загрузка ${allFiles.length} файлов...`, 'info');
+        try {
+            const { uploadedUrls } = await uploadBatchFilesToServer(allFiles);
+            if (uploadedUrls.length === 0) return;
+            currentChatAttachmentUrl = uploadedUrls.join('\n');
+            const preview = document.getElementById('chatUploadPreview');
+            const previewName = document.getElementById('chatPreviewName');
+            if (preview && previewName) {
+                previewName.textContent = `Выбрано фото: ${uploadedUrls.length}`;
+                preview.style.display = 'block';
+            }
+            clearChatAudioAttachment();
+            showToast(`Прикреплено ${uploadedUrls.length} фото! Нажмите «Отправить»`, 'success');
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    };
+
+    if (editableImages.length > 0 && typeof openPhotoEditorForFiles === 'function') {
+        openPhotoEditorForFiles(editableImages, processAll);
         return;
     }
-    await uploadChatFileDirectly(file);
+    await processAll([]);
 }
 
 async function uploadChatFileDirectly(file) {
@@ -10255,16 +10382,39 @@ function clearChannelComposerMusic() {
 }
 
 async function handleChannelComposerFileUpload(e) {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
     e.target.value = '';
-    if (file.type.startsWith('image/') && file.type !== 'image/gif' && typeof openPhotoEditorForFile === 'function') {
-        openPhotoEditorForFile(file, async (editedFile) => {
-            await uploadChannelComposerImage(editedFile);
-        });
+
+    const editableImages = files.filter(f => f.type.startsWith('image/') && f.type !== 'image/gif');
+    const otherFiles = files.filter(f => !f.type.startsWith('image/') || f.type === 'image/gif');
+
+    const processAll = async (editedImages) => {
+        const allFiles = [...editedImages, ...otherFiles];
+        if (allFiles.length === 1) {
+            await uploadChannelComposerImage(allFiles[0]);
+            return;
+        }
+        try {
+            const { uploadedUrls } = await uploadBatchFilesToServer(allFiles);
+            if (uploadedUrls.length === 0) return;
+            channelComposerImage = uploadedUrls.join('|');
+            const prev = document.getElementById('channelComposerUploadPreview');
+            const img = document.getElementById('channelComposerPreviewImg');
+            const name = document.getElementById('channelComposerPreviewName');
+            if (img) img.src = uploadedUrls[0];
+            if (name) name.textContent = `Выбрано фото: ${uploadedUrls.length}`;
+            if (prev) prev.style.display = 'block';
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    };
+
+    if (editableImages.length > 0 && typeof openPhotoEditorForFiles === 'function') {
+        openPhotoEditorForFiles(editableImages, processAll);
         return;
     }
-    await uploadChannelComposerImage(file);
+    await processAll([]);
 }
 
 async function uploadChannelComposerImage(file) {
@@ -15362,6 +15512,8 @@ let photoEditorOriginalImg = null;
 let photoEditorOnConfirm = null;
 let photoEditorHistory = [];
 let photoEditorEventsBound = false;
+let photoEditorBatch = []; // [{ file, thumbUrl, editedCanvas, originalImg, history }]
+let photoEditorBatchIndex = 0;
 
 let peCropRect = null; // { x, y, w, h } in canvas pixel coordinates
 let peIsInteracting = false;
@@ -15371,42 +15523,152 @@ let peLastDrawX = 0;
 let peLastDrawY = 0;
 
 function openPhotoEditorForFile(file, onConfirmCallback) {
+    openPhotoEditorForFiles([file], (editedFiles) => {
+        if (typeof onConfirmCallback === 'function' && editedFiles && editedFiles.length > 0) {
+            onConfirmCallback(editedFiles[0]);
+        }
+    });
+}
+
+function openPhotoEditorForFiles(files, onConfirmManyCallback) {
     const modal = document.getElementById('photoEditorModal');
     const canvas = document.getElementById('photoEditorCanvas');
-    if (!modal || !canvas || !file) {
-        if (typeof onConfirmCallback === 'function') onConfirmCallback(file);
+    const fileArr = Array.from(files || []).filter(Boolean);
+    if (!modal || !canvas || fileArr.length === 0) {
+        if (typeof onConfirmManyCallback === 'function') onConfirmManyCallback(fileArr);
         return;
     }
 
-    photoEditorSourceFile = file;
-    photoEditorOnConfirm = onConfirmCallback;
-    photoEditorHistory = [];
+    photoEditorOnConfirm = onConfirmManyCallback;
+    photoEditorBatch = fileArr.map(f => ({
+        file: f,
+        thumbUrl: URL.createObjectURL(f),
+        editedCanvas: null,
+        originalImg: null,
+        history: []
+    }));
+    photoEditorBatchIndex = 0;
     peCropRect = null;
     setPhotoEditorZoom(1);
     setPhotoEditorMode('view');
+    bindPhotoEditorCanvasEvents();
+
+    loadPhotoEditorBatchItem(0, () => {
+        renderPhotoEditorBatchStrip();
+        modal.style.display = 'flex';
+    });
+}
+
+function saveCurrentBatchItemState() {
+    const item = photoEditorBatch[photoEditorBatchIndex];
+    const canvas = document.getElementById('photoEditorCanvas');
+    if (!item || !canvas || !canvas.width || !canvas.height) return;
+    const snap = document.createElement('canvas');
+    snap.width = canvas.width;
+    snap.height = canvas.height;
+    snap.getContext('2d').drawImage(canvas, 0, 0);
+    item.editedCanvas = snap;
+    item.history = photoEditorHistory.slice();
+    item.originalImg = photoEditorOriginalImg;
+}
+
+function loadPhotoEditorBatchItem(idx, onReady) {
+    const item = photoEditorBatch[idx];
+    const canvas = document.getElementById('photoEditorCanvas');
+    if (!item || !canvas) return;
+    photoEditorBatchIndex = idx;
+    photoEditorSourceFile = item.file;
+    peCropRect = null;
+    hidePhotoEditorCropBox();
+    setPhotoEditorZoom(1);
+
+    if (item.editedCanvas) {
+        canvas.width = item.editedCanvas.width;
+        canvas.height = item.editedCanvas.height;
+        canvas.getContext('2d').drawImage(item.editedCanvas, 0, 0);
+        photoEditorOriginalImg = item.originalImg;
+        photoEditorHistory = item.history.slice();
+        updatePhotoEditorDimsLabel();
+        renderPhotoEditorBatchStrip();
+        if (onReady) onReady();
+        return;
+    }
 
     const reader = new FileReader();
     reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
+            item.originalImg = img;
             photoEditorOriginalImg = img;
             drawImageToPhotoEditorCanvas(img);
+            photoEditorHistory = [];
             pushPhotoEditorHistory();
-            bindPhotoEditorCanvasEvents();
-            modal.style.display = 'flex';
+            saveCurrentBatchItemState();
+            renderPhotoEditorBatchStrip();
+            if (onReady) onReady();
         };
         img.onerror = () => {
             showToast('Не удалось открыть изображение для предпросмотра', 'error');
-            if (typeof onConfirmCallback === 'function') onConfirmCallback(file);
+            if (onReady) onReady();
         };
         img.src = ev.target.result;
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(item.file);
+}
+
+function selectPhotoEditorBatchItem(idx) {
+    if (idx === photoEditorBatchIndex || idx < 0 || idx >= photoEditorBatch.length) return;
+    saveCurrentBatchItemState();
+    loadPhotoEditorBatchItem(idx);
+}
+
+function removePhotoEditorBatchItem(idx, ev) {
+    if (ev) ev.stopPropagation();
+    if (photoEditorBatch.length <= 1) {
+        closePhotoEditorModal();
+        return;
+    }
+    const removed = photoEditorBatch.splice(idx, 1)[0];
+    if (removed && removed.thumbUrl) {
+        try { URL.revokeObjectURL(removed.thumbUrl); } catch (_) {}
+    }
+    const nextIdx = Math.min(photoEditorBatchIndex, photoEditorBatch.length - 1);
+    loadPhotoEditorBatchItem(nextIdx);
+}
+
+function renderPhotoEditorBatchStrip() {
+    const strip = document.getElementById('photoEditorBatchStrip');
+    const confirmBtn = document.getElementById('peConfirmBtn');
+    if (confirmBtn) {
+        confirmBtn.innerHTML = photoEditorBatch.length > 1
+            ? `<span>✓ Прикрепить все (${photoEditorBatch.length})</span>`
+            : `<span>✓ Прикрепить фото</span>`;
+    }
+    if (!strip) return;
+    if (photoEditorBatch.length <= 1) {
+        strip.style.display = 'none';
+        strip.innerHTML = '';
+        return;
+    }
+    strip.style.display = 'flex';
+    strip.innerHTML = photoEditorBatch.map((item, idx) => `
+        <div class="pe-batch-thumb ${idx === photoEditorBatchIndex ? 'active' : ''}" onclick="selectPhotoEditorBatchItem(${idx})" title="${escapeHtml(item.file.name)}">
+            <img src="${item.thumbUrl}" alt="">
+            <button type="button" class="pe-batch-remove" onclick="removePhotoEditorBatchItem(${idx}, event)" title="Убрать из группы">✕</button>
+        </div>
+    `).join('');
 }
 
 function closePhotoEditorModal() {
     const modal = document.getElementById('photoEditorModal');
     if (modal) modal.style.display = 'none';
+    photoEditorBatch.forEach(item => {
+        if (item.thumbUrl) {
+            try { URL.revokeObjectURL(item.thumbUrl); } catch (_) {}
+        }
+    });
+    photoEditorBatch = [];
+    photoEditorBatchIndex = 0;
     photoEditorOnConfirm = null;
     photoEditorSourceFile = null;
     peCropRect = null;
@@ -15726,29 +15988,37 @@ function bindPhotoEditorCanvasEvents() {
     canvas.addEventListener('pointercancel', endInteraction);
 }
 
-function confirmPhotoEditor() {
-    const canvas = document.getElementById('photoEditorCanvas');
+async function confirmPhotoEditor() {
     const cb = photoEditorOnConfirm;
-    const origName = (photoEditorSourceFile && photoEditorSourceFile.name) ? photoEditorSourceFile.name : 'edited_photo.png';
-    if (!canvas || !cb) {
+    if (!cb || photoEditorBatch.length === 0) {
         closePhotoEditorModal();
         return;
     }
+    saveCurrentBatchItemState();
 
-    const mimeType = (photoEditorSourceFile && photoEditorSourceFile.type === 'image/png') ? 'image/png' : 'image/jpeg';
     const confirmBtn = document.getElementById('peConfirmBtn');
     if (confirmBtn) confirmBtn.disabled = true;
 
-    canvas.toBlob((blob) => {
-        if (confirmBtn) confirmBtn.disabled = false;
-        if (!blob) {
-            showToast('Ошибка при сохранении изображения', 'error');
-            return;
+    try {
+        const editedFiles = [];
+        for (const item of photoEditorBatch) {
+            if (!item.editedCanvas) {
+                editedFiles.push(item.file);
+                continue;
+            }
+            const mimeType = (item.file && item.file.type === 'image/png') ? 'image/png' : 'image/jpeg';
+            const blob = await new Promise(resolve => item.editedCanvas.toBlob(resolve, mimeType, 0.92));
+            if (!blob) {
+                editedFiles.push(item.file);
+                continue;
+            }
+            const ext = mimeType === 'image/png' ? '.png' : '.jpg';
+            const baseName = (item.file?.name || 'photo').replace(/\.[^/.]+$/, '');
+            editedFiles.push(new File([blob], `${baseName}_edited${ext}`, { type: mimeType }));
         }
-        const ext = mimeType === 'image/png' ? '.png' : '.jpg';
-        const baseName = origName.replace(/\.[^/.]+$/, '');
-        const editedFile = new File([blob], `${baseName}_edited${ext}`, { type: mimeType });
         closePhotoEditorModal();
-        cb(editedFile);
-    }, mimeType, 0.92);
+        await cb(editedFiles);
+    } finally {
+        if (confirmBtn) confirmBtn.disabled = false;
+    }
 }

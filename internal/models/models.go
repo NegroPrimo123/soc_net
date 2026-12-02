@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 type User struct {
 	ID int `json:"id"`
@@ -312,6 +315,23 @@ type Post struct {
 	RankingFactors *RankingFactors `json:"ranking_factors,omitempty"`
 
 	Comments []Comment `json:"comments,omitempty"`
+}
+
+// ImageList splits pipe-separated ImageURL values into individual image URLs for multi-photo posts.
+func (p Post) ImageList() []string {
+	raw := strings.TrimSpace(p.ImageURL)
+	if raw == "" {
+		return nil
+	}
+	parts := strings.Split(raw, "|")
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		u := strings.TrimSpace(part)
+		if u != "" {
+			out = append(out, u)
+		}
+	}
+	return out
 }
 
 type CreatePostRequest struct {

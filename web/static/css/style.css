@@ -14408,3 +14408,75 @@ textarea.form-control,
     pointer-events: none;
     z-index: 5;
 }
+
+/* ==========================================================================
+   MULTI-PHOTO GRID & PHOTO EDITOR BATCH STRIP
+   ========================================================================== */
+.post-media-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.post-media-grid img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin: 0 !important;
+}
+
+.photo-editor-batch-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 8px 4px 2px;
+    margin-top: 4px;
+    scrollbar-width: thin;
+}
+
+.pe-batch-thumb {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.pe-batch-thumb.active {
+    border-color: #00f0ff;
+    transform: translateY(-2px);
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+}
+
+.pe-batch-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.pe-batch-remove {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.78);
+    color: #fff;
+    border: none;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

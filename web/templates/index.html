@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v21">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v22">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -684,6 +684,9 @@
                 <div id="photoEditorCropBox" class="photo-editor-crop-box" style="display: none;"></div>
             </div>
         </div>
+
+        <!-- Лента группы фото (показывается, если выбрано несколько фото) -->
+        <div id="photoEditorBatchStrip" class="photo-editor-batch-strip" style="display: none;"></div>
 
         <!-- Подвал -->
         <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.08);">
@@ -1927,7 +1930,7 @@
                                     <button type="button" class="tool-btn btn-attach-disk" onclick="document.getElementById('composerFileInput').click()" title="Загрузить фото или файл с компьютера">
                                         <img src="/static/icons/photo.png" class="btn-icon-img" alt="Фото"><span>Фото / Файл</span>
                                     </button>
-                                    <input type="file" id="composerFileInput" style="display: none;" accept="image/*,.pdf,.doc,.docx,.txt,.zip" onchange="handleComposerFileUpload(event)">
+                                    <input type="file" id="composerFileInput" style="display: none;" multiple accept="image/*,.pdf,.doc,.docx,.txt,.zip" onchange="handleComposerFileUpload(event)">
 
                                     <!-- Ссылка по URL -->
                                     <button type="button" class="tool-btn" onclick="toggleImageBox()" title="Вставить ссылку на картинку">
@@ -2032,8 +2035,8 @@
                                         </button>
                                         <div class="post-dropdown-divider"></div>
                                         {{end}}
-                                        {{if .ImageURL}}
-                                        <button type="button" class="post-dropdown-item" onclick="downloadPostImage('{{.ImageURL}}')">
+                                        {{if .ImageList}}
+                                        <button type="button" class="post-dropdown-item" onclick="downloadPostImage('{{index .ImageList 0}}')">
                                             <span>Сохранить фото</span>
                                         </button>
                                         {{end}}
@@ -2061,9 +2064,11 @@
                                 </div>
                             </div>
 
-                            {{if .ImageURL}}
-                            <div class="post-media" id="post-media-{{.ID}}">
-                                <img src="{{.ImageURL}}" alt="Медиа" loading="lazy" onclick="openImageLightbox('{{.ImageURL}}', '{{.User.DisplayName}} • Фото')">
+                            {{if .ImageList}}
+                            <div class="post-media {{if gt (len .ImageList) 1}}post-media-grid{{end}}" id="post-media-{{.ID}}">
+                                {{range .ImageList}}
+                                <img src="{{.}}" alt="Медиа" loading="lazy" onclick="openImageLightbox('{{.}}', '{{$.User.DisplayName}} • Фото')">
+                                {{end}}
                             </div>
                             {{end}}
 
@@ -2431,7 +2436,7 @@
                                         <button type="button" class="tool-btn btn-attach-disk" onclick="document.getElementById('profFileInput').click()" title="Загрузить фото с компьютера">
                                             <img src="/static/icons/photo.png" class="btn-icon-img" alt="Фото"><span>Фото</span>
                                         </button>
-                                        <input type="file" id="profFileInput" style="display: none;" accept="image/*,.jpg,.jpeg,.png,.webp,.gif" onchange="handleProfComposerFileUpload(event)">
+                                        <input type="file" id="profFileInput" style="display: none;" multiple accept="image/*,.jpg,.jpeg,.png,.webp,.gif" onchange="handleProfComposerFileUpload(event)">
 
                                         <!-- Кнопка ссылки на фото -->
                                         <button type="button" class="tool-btn" onclick="toggleProfImageBox()" title="Прикрепить фото по ссылке">
@@ -2820,7 +2825,7 @@
                                                 <path d="M6 20v-6"></path>
                                             </svg>
                                         </button>
-                                        <input type="file" id="chatFileInput" style="display:none;" accept="image/*,audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.webm,.pdf,.doc,.docx,.txt,.zip" onchange="handleChatFileUpload(event)">
+                                        <input type="file" id="chatFileInput" style="display:none;" multiple accept="image/*,audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.webm,.pdf,.doc,.docx,.txt,.zip" onchange="handleChatFileUpload(event)">
                                     </div>
 
                                     <textarea id="chatMessageInput" class="chat-text-input" placeholder="Напишите сообщение... (Enter — отправить, ПКМ на ✈ — опции)" rows="1" onkeydown="handleChatInputKeydown(event)" oninput="autoResizeChatInput(this)" autocomplete="off"></textarea>
@@ -3109,7 +3114,7 @@
                                     <button type="button" class="composer-action-pill" onclick="toggleChannelComposerPollBox()">
                                         <span class="pill-icon">📊</span> Опрос
                                     </button>
-                                    <input type="file" id="channelComposerFileInput" style="display: none;" accept="image/*" onchange="handleChannelComposerFileUpload(event)">
+                                    <input type="file" id="channelComposerFileInput" style="display: none;" multiple accept="image/*" onchange="handleChannelComposerFileUpload(event)">
                                     <input type="file" id="channelAudioFileInput" style="display: none;" accept="audio/*,.mp3,.wav,.ogg,.m4a" onchange="handleChannelComposerAudioUpload(event)">
                                 </div>
                                 <div class="composer-actions-right">
@@ -3547,7 +3552,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v21"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v22"></script>
 
 
 <!-- ==========================================
