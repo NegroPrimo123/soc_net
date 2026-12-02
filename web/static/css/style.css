@@ -14480,3 +14480,178 @@ textarea.form-control,
     align-items: center;
     justify-content: center;
 }
+
+/* ==========================================================================
+   ENHANCED MOTION & MICRO-INTERACTIONS PACK (GPU-ACCELERATED)
+   ========================================================================== */
+@keyframes gsCardReveal {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(0.985);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes gsPopBounce {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.26); }
+    70% { transform: scale(0.92); }
+    100% { transform: scale(1); }
+}
+
+@keyframes gsOnlinePulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
+        transform: scale(1);
+    }
+    50% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+        transform: scale(1.12);
+    }
+}
+
+@keyframes gsToastSlideIn {
+    0% {
+        opacity: 0;
+        transform: translate3d(24px, 0, 0) scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes gsMsgPopIn {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(0.97);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes gsSheenSweep {
+    0% { transform: translateX(-140%) skewX(-18deg); }
+    100% { transform: translateX(240%) skewX(-18deg); }
+}
+
+/* Плавное появление карточек в ленте, каналах, подарках и подборках */
+.post-card,
+.channel-grid-card,
+.gift-vault-card,
+.collection-card,
+.achievement-card {
+    animation: gsCardReveal 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.post-card:nth-child(2), .channel-grid-card:nth-child(2), .gift-vault-card:nth-child(2) { animation-delay: 0.03s; }
+.post-card:nth-child(3), .channel-grid-card:nth-child(3), .gift-vault-card:nth-child(3) { animation-delay: 0.06s; }
+.post-card:nth-child(4), .channel-grid-card:nth-child(4), .gift-vault-card:nth-child(4) { animation-delay: 0.09s; }
+.post-card:nth-child(5), .channel-grid-card:nth-child(5), .gift-vault-card:nth-child(5) { animation-delay: 0.12s; }
+
+/* Живой отклик лайка, закладки и реакций */
+.action-btn.liked svg,
+.action-btn.saved svg,
+.reaction-pill.active {
+    animation: gsPopBounce 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.action-btn {
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s ease, background-color 0.18s ease;
+}
+
+.action-btn:hover {
+    transform: translateY(-1px);
+}
+
+.action-btn:active {
+    transform: scale(0.92);
+}
+
+/* Световой блик на основных кнопках */
+.btn-primary {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-primary::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+    transform: translateX(-140%) skewX(-18deg);
+    pointer-events: none;
+}
+
+.btn-primary:hover::after {
+    animation: gsSheenSweep 0.75s ease forwards;
+}
+
+/* Плавная навигация слева и иконки */
+.hud-nav-item .hud-icon,
+.hud-nav-item svg {
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hud-nav-item:hover .hud-icon,
+.hud-nav-item:hover svg {
+    transform: scale(1.12) translateX(2px);
+}
+
+/* Пульсирующий онлайн-индикатор в чатах */
+.chat-online-dot {
+    animation: gsOnlinePulse 2.4s ease-in-out infinite;
+}
+
+/* Плавное появление сообщений в чате и комментариев */
+.message-row,
+.chat-message-item,
+.comment-item {
+    animation: gsMsgPopIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Плавное появление уведомлений (Toast) */
+.toast,
+.toast-item {
+    animation: gsToastSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Плавные табы и сегментированные переключатели */
+.seg-btn,
+.profile-tab-btn,
+.channels-tab-btn {
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.seg-btn:active,
+.profile-tab-btn:active,
+.channels-tab-btn:active {
+    transform: scale(0.96);
+}
+
+/* Плавный переход для кружков историй (без изменения картинок внутри постов) */
+.story-card,
+.story-ring-item {
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.story-card:hover,
+.story-ring-item:hover {
+    transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .post-card, .channel-grid-card, .gift-vault-card, .collection-card,
+    .achievement-card, .message-row, .chat-message-item, .comment-item,
+    .toast, .toast-item, .chat-online-dot {
+        animation: none !important;
+    }
+}
