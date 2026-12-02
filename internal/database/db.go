@@ -153,7 +153,8 @@ func migrate(db *sql.DB) error {
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_custom_title VARCHAR(100) DEFAULT '';
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_post_line_color VARCHAR(50) DEFAULT 'gold';
 	ALTER TABLE users ALTER COLUMN status_emoji TYPE VARCHAR(100);
-	ALTER TABLE users ALTER COLUMN avatar_frame TYPE VARCHAR(255);
+	ALTER TABLE users ALTER COLUMN avatar_frame TYPE TEXT;
+	ALTER TABLE users ALTER COLUMN profile_bg_effect TYPE TEXT;
 
 	-- Таблица истории покупок VIP-статуса (500 рублей)
 	CREATE TABLE IF NOT EXISTS vip_purchases (
