@@ -5204,6 +5204,9 @@ async function handleProfileUpdate(e) {
         showToast('Профиль и кибер-стиль успешно сохранены! 🎨⚡', 'success');
 
         if (window.CURRENT_USER_ID && (!currentProfileUserId || currentProfileUserId === window.CURRENT_USER_ID)) {
+            if (updated.avatar_url && typeof syncCurrentUserAvatarEverywhere === 'function') {
+                syncCurrentUserAvatarEverywhere(updated.avatar_url);
+            }
             window.CURRENT_USER_IS_VIP = !!updated.is_vip;
             window.CURRENT_USER_VIP_BADGE = updated.vip_badge;
             window.CURRENT_USER_VIP_GRADIENT = updated.vip_nickname_gradient;
@@ -16362,6 +16365,20 @@ function renderAvatarGalleryState() {
     }
 }
 
+function syncCurrentUserAvatarEverywhere(newUrl) {
+    if (!newUrl) return;
+    document.querySelectorAll('.hud-user-avatar, #headerUserAvatar, #profComposerAvatar, .story-avatar-ring.ring-add .story-avatar-img, #feedView .composer-header-row .mini-avatar').forEach(img => {
+        img.src = newUrl;
+    });
+    const heroAvatar = document.getElementById('heroAvatar');
+    if (heroAvatar && (!currentProfileUserId || Number(currentProfileUserId) === Number(window.CURRENT_USER_ID))) {
+        heroAvatar.src = newUrl;
+    }
+    if (currentProfileUserData && Number(currentProfileUserData.id) === Number(window.CURRENT_USER_ID)) {
+        currentProfileUserData.avatar_url = newUrl;
+    }
+}
+
 async function handleQuickAddAvatarFile(e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -16387,11 +16404,7 @@ async function handleQuickAddAvatarFile(e) {
             avatarGalleryList = saveData.avatars || [];
             avatarGalleryIndex = 0;
             renderAvatarGalleryState();
-
-            const heroAvatar = document.getElementById('heroAvatar');
-            if (heroAvatar) heroAvatar.src = saveData.avatar_url;
-            const headerAvatar = document.querySelector('.hud-user-avatar, #headerUserAvatar');
-            if (headerAvatar) headerAvatar.src = saveData.avatar_url;
+            syncCurrentUserAvatarEverywhere(saveData.avatar_url);
 
             showToast('Новая аватарка установлена на 1-е место! ✨', 'success');
         } catch (err) {
@@ -16421,9 +16434,9 @@ async function deleteCurrentGalleryAvatar() {
         }
         avatarGalleryIndex = Math.min(avatarGalleryIndex, avatarGalleryList.length - 1);
         renderAvatarGalleryState();
-
-        const heroAvatar = document.getElementById('heroAvatar');
-        if (heroAvatar && data.active_avatar_url) heroAvatar.src = data.active_avatar_url;
+        if (data.active_avatar_url) {
+            syncCurrentUserAvatarEverywhere(data.active_avatar_url);
+        }
         showToast('Аватарка удалена из истории', 'info');
     } catch (err) {
         showToast(err.message, 'error');
