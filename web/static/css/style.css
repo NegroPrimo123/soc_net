@@ -14754,15 +14754,31 @@ textarea.form-control,
     box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.14);
 }
 
-.auth-input-shell input {
+.auth-input-shell input,
+.auth-input-shell input:focus,
+.auth-input-shell input:active,
+.auth-input-shell input:hover {
     flex: 1;
     min-width: 0;
     background: transparent !important;
+    background-color: transparent !important;
     border: none !important;
     box-shadow: none !important;
     padding: 10px 0 !important;
-    color: #f8fafc;
+    color: #f8fafc !important;
+    caret-color: #00f0ff;
     font-size: 0.9rem;
+    outline: none !important;
+}
+
+.auth-input-shell input:-webkit-autofill,
+.auth-input-shell input:-webkit-autofill:hover,
+.auth-input-shell input:-webkit-autofill:focus,
+.auth-input-shell input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+    -webkit-text-fill-color: #f8fafc !important;
+    caret-color: #00f0ff !important;
+    transition: background-color 5000s ease-in-out 0s;
 }
 
 .auth-input-prefix {

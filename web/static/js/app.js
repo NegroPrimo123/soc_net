@@ -3365,6 +3365,9 @@ function renderUserProfile(data) {
                     <button type="button" class="profile-dropdown-item" onclick="openProfileEdit(); closeProfileOptionsMenu();">
                         <span>✏️ Редактировать</span>
                     </button>
+                    <button type="button" class="profile-dropdown-item" onclick="openSecurityModal(); closeProfileOptionsMenu();">
+                        <span>🛡️ Безопасность аккаунта</span>
+                    </button>
                     <button type="button" class="profile-dropdown-item" onclick="openUserAchievements(${user.id}); closeProfileOptionsMenu();">
                         <span>🏆 Мои достижения</span>
                     </button>
@@ -4253,17 +4256,26 @@ function onVipAvatarFrameChange(val) {
     updateModalLivePreview();
 }
 
+function openSecurityModal() {
+    const modal = document.getElementById('securityModal');
+    if (!modal) return;
+    modal.style.display = 'flex';
+    loadSecurityPinStatus();
+}
+
+function closeSecurityModal() {
+    const modal = document.getElementById('securityModal');
+    if (modal) modal.style.display = 'none';
+}
+
 function switchCustomTab(tabKey) {
-    const tabs = ['profile', 'status', 'avatar', 'theme', 'skills', 'social', 'trophy', 'music', 'vip', 'security'];
+    const tabs = ['profile', 'status', 'avatar', 'theme', 'skills', 'social', 'trophy', 'music', 'vip'];
     tabs.forEach(t => {
         const btn = document.getElementById(`tabCustom${capitalize(t)}`);
         const pane = document.getElementById(`customPane${capitalize(t)}`);
         if (btn) btn.classList.toggle('active', t === tabKey);
         if (pane) pane.style.display = (t === tabKey) ? 'block' : 'none';
     });
-    if (tabKey === 'security') {
-        loadSecurityPinStatus();
-    }
 }
 
 async function loadSecurityPinStatus() {
