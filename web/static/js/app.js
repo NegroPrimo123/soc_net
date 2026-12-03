@@ -136,12 +136,13 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ==========================================
-// CLOCK
+// CLOCK & BACKGROUND TAB HIBERNATION
 // ==========================================
 function initClock() {
     const el = document.getElementById('telemetryClock');
     if (!el) return;
     const update = () => {
+        if (document.hidden) return;
         const now = new Date();
         const timeStr = now.toTimeString().split(' ')[0];
         el.textContent = `GoSocial • ${timeStr}`;
@@ -149,6 +150,19 @@ function initClock() {
     update();
     setInterval(update, 1000);
 }
+
+document.addEventListener('visibilitychange', () => {
+    if (document.body) {
+        document.body.classList.toggle('gs-tab-hidden', document.hidden);
+    }
+    if (!document.hidden) {
+        const el = document.getElementById('telemetryClock');
+        if (el) {
+            const timeStr = new Date().toTimeString().split(' ')[0];
+            el.textContent = `GoSocial • ${timeStr}`;
+        }
+    }
+});
 
 // ==========================================
 // TOAST NOTIFICATIONS
@@ -8140,16 +8154,19 @@ function startIthaquaBlizzard() {
     let width = (canvas.width = banner.offsetWidth || 800);
     let height = (canvas.height = banner.offsetHeight || 220);
 
+    let blizzardResizeHandler = null;
     const onResize = () => {
         if (canvas && banner) {
             width = canvas.width = banner.offsetWidth || 800;
             height = canvas.height = banner.offsetHeight || 220;
         }
     };
+    blizzardResizeHandler = onResize;
+    window._blizzardResizeHandler = blizzardResizeHandler;
     window.addEventListener('resize', onResize);
 
     const flakes = [];
-    const FLAKE_COUNT = 55;
+    const FLAKE_COUNT = 42;
     for (let i = 0; i < FLAKE_COUNT; i++) {
         flakes.push({
             x: Math.random() * width,
@@ -8162,15 +8179,28 @@ function startIthaquaBlizzard() {
         });
     }
 
-    function renderBlizzard() {
+    let lastBlizzardTs = 0;
+    function renderBlizzard(ts) {
+        const profileView = document.getElementById('profileView');
+        if (document.hidden || (profileView && profileView.style.display === 'none')) {
+            blizzardCanvasAnimId = setTimeout(() => {
+                blizzardCanvasAnimId = requestAnimationFrame(renderBlizzard);
+            }, 400);
+            return;
+        }
+        // Ограничиваем до ~30 FPS для экономии CPU/GPU
+        if (ts - lastBlizzardTs < 32) {
+            blizzardCanvasAnimId = requestAnimationFrame(renderBlizzard);
+            return;
+        }
+        lastBlizzardTs = ts;
+
         ctx.clearRect(0, 0, width, height);
         for (let i = 0; i < FLAKE_COUNT; i++) {
             const f = flakes[i];
             ctx.beginPath();
             ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
             ctx.fillStyle = f.isGlacial ? `rgba(56, 189, 248, ${f.alpha})` : `rgba(240, 249, 255, ${f.alpha})`;
-            ctx.shadowBlur = f.r > 1.8 ? 6 : 0;
-            ctx.shadowColor = '#38bdf8';
             ctx.fill();
 
             f.y += f.speedY;
@@ -8186,13 +8216,18 @@ function startIthaquaBlizzard() {
         }
         blizzardCanvasAnimId = requestAnimationFrame(renderBlizzard);
     }
-    renderBlizzard();
+    blizzardCanvasAnimId = requestAnimationFrame(renderBlizzard);
 }
 
 function stopIthaquaBlizzard() {
     if (blizzardCanvasAnimId) {
         cancelAnimationFrame(blizzardCanvasAnimId);
+        clearTimeout(blizzardCanvasAnimId);
         blizzardCanvasAnimId = null;
+    }
+    if (window._blizzardResizeHandler) {
+        window.removeEventListener('resize', window._blizzardResizeHandler);
+        window._blizzardResizeHandler = null;
     }
     const canvas = document.getElementById('blizzardCanvas');
     if (canvas) canvas.remove();
@@ -12313,7 +12348,7 @@ function startGraphSimulation() {
     isGraphSleeping = false;
     function loop() {
         const graphView = document.getElementById('socialGraphView');
-        if (graphView && (graphView.style.display === 'none' || (typeof currentView !== 'undefined' && currentView !== 'graph'))) {
+        if (document.hidden || (graphView && (graphView.style.display === 'none' || (typeof currentNavView !== 'undefined' && currentNavView !== 'graph')))) {
             graphAnimFrameId = null;
             isGraphSleeping = true;
             return;

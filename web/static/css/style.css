@@ -15108,3 +15108,13 @@ textarea.form-control,
 .notif-item-card:hover {
     transform: translateX(3px);
 }
+
+/* ==========================================================================
+   BACKGROUND TAB HIBERNATION (ZERO IDLE GPU/CPU WHEN TAB IS HIDDEN)
+   ========================================================================== */
+body.gs-tab-hidden *,
+body.gs-tab-hidden *::before,
+body.gs-tab-hidden *::after {
+    animation-play-state: paused !important;
+    transition: none !important;
+}
