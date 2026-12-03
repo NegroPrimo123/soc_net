@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v24">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v25">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -49,22 +49,17 @@
 </div>
 
 <!-- Модальное окно авторизации (Вход / Регистрация) -->
-<div id="authModal" class="modal-overlay" style="display: none;" onclick="if(event.target===this)closeAuthModal()">
+<!-- Отдельное окно Авторизации (Вход) -->
+<div id="loginModal" class="modal-overlay" style="display: none;" onclick="if(event.target===this)closeLoginModal()">
     <div class="modal-card modal-auth-card auth-modern-card">
-        <button class="modal-close-btn" onclick="closeAuthModal()" title="Закрыть">✕</button>
+        <button class="modal-close-btn" onclick="closeLoginModal()" title="Закрыть">✕</button>
 
         <div class="auth-modern-header">
-            <div class="auth-shield-pill">🛡️ ЗАЩИЩЁННЫЙ ДОСТУП • BCRYPT + 2FA PIN</div>
-            <h3 id="authModalTitle">Добро пожаловать в GoSocial</h3>
-            <p class="auth-modern-subtitle">Войдите в свой профиль или создайте защищённый аккаунт</p>
+            <div class="auth-shield-pill">🛡️ ЗАЩИЩЁННЫЙ ВХОД</div>
+            <h3>Вход в GoSocial</h3>
+            <p class="auth-modern-subtitle">Авторизуйтесь для доступа к вашему профилю</p>
         </div>
 
-        <div class="auth-tabs auth-modern-tabs">
-            <button type="button" class="auth-tab active" id="tabLoginBtn" onclick="switchAuthTab('login')">Вход</button>
-            <button type="button" class="auth-tab" id="tabRegisterBtn" onclick="switchAuthTab('register')">Регистрация</button>
-        </div>
-
-        <!-- Форма Входа -->
         <form id="loginForm" class="auth-form" onsubmit="handleLogin(event)">
             <div class="form-group">
                 <label for="loginUsername">Логин (username)</label>
@@ -112,10 +107,26 @@
                     </button>
                 </div>
             </div>
-        </form>
 
-        <!-- Форма Регистрации -->
-        <form id="registerForm" class="auth-form" novalidate style="display: none;" onsubmit="handleRegister(event)">
+            <div class="auth-switch-footer">
+                Нет аккаунта? <button type="button" class="auth-switch-link" onclick="openRegisterModal()">Зарегистрироваться</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Отдельное окно Регистрации -->
+<div id="registerModal" class="modal-overlay" style="display: none;" onclick="if(event.target===this)closeRegisterModal()">
+    <div class="modal-card modal-auth-card auth-modern-card">
+        <button class="modal-close-btn" onclick="closeRegisterModal()" title="Закрыть">✕</button>
+
+        <div class="auth-modern-header">
+            <div class="auth-shield-pill">🛡️ BCRYPT + 2FA PIN</div>
+            <h3>Регистрация аккаунта</h3>
+            <p class="auth-modern-subtitle">Создайте личный защищённый профиль в сети</p>
+        </div>
+
+        <form id="registerForm" class="auth-form" novalidate onsubmit="handleRegister(event)">
             <div class="form-row">
                 <div class="form-group">
                     <label for="regUsername">Логин*</label>
@@ -182,6 +193,10 @@
                 <span>Создать защищённый аккаунт</span>
                 <span class="btn-arrow">→</span>
             </button>
+
+            <div class="auth-switch-footer">
+                Уже есть аккаунт? <button type="button" class="auth-switch-link" onclick="openLoginModal()">Войти</button>
+            </div>
         </form>
     </div>
 </div>
@@ -810,51 +825,57 @@
 </div>
 
 <div id="editProfileModal" class="modal-overlay" style="display: none;" onclick="if(event.target===this)closeEditProfileModal()">
-    <div class="modal-card modal-custom-studio-card" style="max-width: 820px; width: 95%; max-height: 92vh; overflow-y: auto;">
+    <div class="modal-card modal-custom-studio-card" style="max-width: 1020px; width: 96%; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;">
         <button class="modal-close-btn" onclick="closeEditProfileModal()" title="Закрыть">✕</button>
-        <div class="modal-header" style="margin-bottom: 1rem;">
+        <div class="modal-header" style="margin-bottom: 0.75rem; flex-shrink: 0;">
             <div class="modal-header-badge">CYBERPUNK CUSTOM STUDIO</div>
-            <h3>Кастомизация профиля</h3>
-            <p class="modal-subtext">Настройте свой индивидуальный стиль, неоновую ауру, голо-рамку и статус</p>
+            <h3>Оформление профиля</h3>
         </div>
 
-        <!-- Живое HUD-превью изменений -->
-        <div class="custom-live-preview-box" id="modalLivePreviewBox">
-            <div class="preview-avatar-wrap">
-                <div class="avatar-frame-box avatar-frame-default" id="previewAvatarFrameBox">
-                    <img src="/static/avatars/default.svg" id="previewAvatarImg" class="hero-avatar" alt="Preview">
-                </div>
-            </div>
-            <div class="preview-info-wrap">
-                <div class="preview-display-name">
-                    <span id="previewDisplayName">Имя Пользователя</span>
-                    <span class="hero-rank-badge" id="previewRankBadge" style="display: none;">Титул</span>
-                </div>
-                <div class="preview-subtext" id="previewUsername">@username</div>
-                <div id="previewStatusCapsuleWrap" style="display: none; margin-top: 4px;">
-                    <div class="hero-status-capsule" style="padding: 2px 10px; font-size: 0.78rem;">
-                        <span class="status-emoji" id="previewStatusEmoji">⚡</span>
-                        <span class="status-text" id="previewStatusText">В сети</span>
+        <div class="profile-studio-layout">
+            <!-- Левая закреплённая колонка: всегда видимое превью -->
+            <div class="profile-studio-preview-col">
+                <div class="custom-live-preview-box" id="modalLivePreviewBox" style="flex-direction: column; text-align: center; gap: 0.75rem; padding: 1.25rem;">
+                    <div class="preview-avatar-wrap">
+                        <div class="avatar-frame-box avatar-frame-default" id="previewAvatarFrameBox">
+                            <img src="/static/avatars/default.svg" id="previewAvatarImg" class="hero-avatar" alt="Preview">
+                        </div>
+                    </div>
+                    <div class="preview-info-wrap" style="width: 100%;">
+                        <div class="preview-display-name" style="justify-content: center;">
+                            <span id="previewDisplayName">Имя Пользователя</span>
+                            <span class="hero-rank-badge" id="previewRankBadge" style="display: none;">Титул</span>
+                        </div>
+                        <div class="preview-subtext" id="previewUsername">@username</div>
+                        <div id="previewStatusCapsuleWrap" style="display: none; margin-top: 6px;">
+                            <div class="hero-status-capsule" style="padding: 2px 10px; font-size: 0.78rem; display: inline-flex;">
+                                <span class="status-emoji" id="previewStatusEmoji">⚡</span>
+                                <span class="status-text" id="previewStatusText">В сети</span>
+                            </div>
+                        </div>
+                        <div id="previewSkillsWrap" class="preview-skills-row" style="display: none; margin-top: 8px; justify-content: center;"></div>
                     </div>
                 </div>
-                <div id="previewSkillsWrap" class="preview-skills-row" style="display: none; margin-top: 6px;"></div>
+                <div style="font-size: 0.74rem; color: var(--text-dim); text-align: center; margin-top: 0.5rem;">
+                    Предпросмотр обновляется сразу без прокрутки
+                </div>
             </div>
-        </div>
 
-        <!-- Навигация по вкладкам кастомизации -->
-        <div class="custom-tabs-nav">
-            <button type="button" class="custom-tab-btn active" id="tabCustomProfile" onclick="switchCustomTab('profile')">👤 Профиль</button>
-            <button type="button" class="custom-tab-btn" id="tabCustomStatus" onclick="switchCustomTab('status')">⚡ Статус</button>
-            <button type="button" class="custom-tab-btn" id="tabCustomAvatar" onclick="switchCustomTab('avatar')">🖼️ Аватар</button>
-            <button type="button" class="custom-tab-btn" id="tabCustomTheme" onclick="switchCustomTab('theme')">🎨 Аура</button>
-            <button type="button" class="custom-tab-btn" id="tabCustomSkills" onclick="switchCustomTab('skills')">🛠️ Стек</button>
-            <button type="button" class="custom-tab-btn" id="tabCustomSocial" onclick="switchCustomTab('social')">🌐 Сети</button>
-                        <button type="button" class="custom-tab-btn" id="tabCustomMusic" onclick="switchCustomTab('music')">🎵 Музыка</button>
-            <button type="button" class="custom-tab-btn vip-studio-tab-btn" id="tabCustomVip" onclick="switchCustomTab('vip')"><span>👑 VIP Клуб</span></button>
-            <button type="button" class="custom-tab-btn" id="tabCustomSecurity" onclick="switchCustomTab('security')"><span>🛡️ Защита</span></button>
-        </div>
+            <!-- Правая прокручиваемая колонка: вкладки и настройки -->
+            <div class="profile-studio-controls-col">
+                <div class="custom-tabs-nav">
+                    <button type="button" class="custom-tab-btn active" id="tabCustomProfile" onclick="switchCustomTab('profile')">👤 Профиль</button>
+                    <button type="button" class="custom-tab-btn" id="tabCustomStatus" onclick="switchCustomTab('status')">⚡ Статус</button>
+                    <button type="button" class="custom-tab-btn" id="tabCustomAvatar" onclick="switchCustomTab('avatar')">🖼️ Рамка</button>
+                    <button type="button" class="custom-tab-btn" id="tabCustomTheme" onclick="switchCustomTab('theme')">🎨 Стиль</button>
+                    <button type="button" class="custom-tab-btn" id="tabCustomSkills" onclick="switchCustomTab('skills')">🛠️ Стек</button>
+                    <button type="button" class="custom-tab-btn" id="tabCustomSocial" onclick="switchCustomTab('social')">🌐 Сети</button>
+                    <button type="button" class="custom-tab-btn" id="tabCustomMusic" onclick="switchCustomTab('music')">🎵 Музыка</button>
+                    <button type="button" class="custom-tab-btn vip-studio-tab-btn" id="tabCustomVip" onclick="switchCustomTab('vip')"><span>👑 VIP</span></button>
+                    <button type="button" class="custom-tab-btn" id="tabCustomSecurity" onclick="switchCustomTab('security')"><span>🛡️ Защита</span></button>
+                </div>
 
-        <form id="editProfileForm" novalidate onsubmit="handleProfileUpdate(event)">
+                <form id="editProfileForm" novalidate onsubmit="handleProfileUpdate(event)">
             <!-- ВКЛАДКА 1: Профиль и Кибер-Ранг -->
             <div id="customPaneProfile" class="custom-pane">
                 <div class="form-group">
@@ -1126,27 +1147,30 @@
                                     <input type="range" id="diyCardRadius" min="4" max="36" step="2" value="20" oninput="setDiyThemeProp('cardRadius', Number(this.value))" style="width: 100%; accent-color: var(--accent-neon);">
                                 </div>
                             </div>
-                            <div class="chips-selector-row" id="diyCardBorderStyleRow" style="margin-top: 0.5rem; font-size: 0.78rem;">
-                                <span class="choice-chip active" data-diy-bstyle="solid" onclick="setDiyThemeProp('cardBorderStyle', 'solid')">Сплошная</span>
-                                <span class="choice-chip" data-diy-bstyle="dashed" onclick="setDiyThemeProp('cardBorderStyle', 'dashed')">Пунктир</span>
-                                <span class="choice-chip" data-diy-bstyle="dotted" onclick="setDiyThemeProp('cardBorderStyle', 'dotted')">Точки</span>
-                                <span class="choice-chip" data-diy-bstyle="double" onclick="setDiyThemeProp('cardBorderStyle', 'double')">Двойная</span>
+                            <div style="margin-top: 0.5rem;">
+                                <label style="font-size: 0.73rem; color: var(--text-dim); display: block; margin-bottom: 4px;">Стиль линии рамки:</label>
+                                <select id="diyCardBorderStyleSelect" class="diy-select" onchange="setDiyThemeProp('cardBorderStyle', this.value)">
+                                    <option value="solid">Сплошная</option>
+                                    <option value="dashed">Пунктир</option>
+                                    <option value="dotted">Точки</option>
+                                    <option value="double">Двойная</option>
+                                </select>
                             </div>
                         </div>
 
                         <!-- 3. Узоры и текстуры -->
                         <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 0.75rem;">
                             <label style="font-size: 0.78rem; color: var(--text-dim); display: block; margin-bottom: 6px; font-weight: 600;">✨ Собственный узор фона</label>
-                            <div class="chips-selector-row" id="diyPatternRow" style="font-size: 0.78rem;">
-                                <span class="choice-chip active" data-diy-pattern="none" onclick="setDiyThemeProp('pattern', 'none')">Без узора</span>
-                                <span class="choice-chip" data-diy-pattern="grid" onclick="setDiyThemeProp('pattern', 'grid')"># Сетка</span>
-                                <span class="choice-chip" data-diy-pattern="dots" onclick="setDiyThemeProp('pattern', 'dots')">•• Точки</span>
-                                <span class="choice-chip" data-diy-pattern="stripes" onclick="setDiyThemeProp('pattern', 'stripes')">⫽ Линии</span>
-                                <span class="choice-chip" data-diy-pattern="hex" onclick="setDiyThemeProp('pattern', 'hex')">⬡ Соты</span>
-                                <span class="choice-chip" data-diy-pattern="waves" onclick="setDiyThemeProp('pattern', 'waves')">〰 Волны</span>
-                                <span class="choice-chip" data-diy-pattern="stars" onclick="setDiyThemeProp('pattern', 'stars')">✦ Звёзды</span>
-                                <span class="choice-chip" data-diy-pattern="circuit" onclick="setDiyThemeProp('pattern', 'circuit')">⚡ Микросхемы</span>
-                            </div>
+                            <select id="diyPatternSelect" class="diy-select" onchange="setDiyThemeProp('pattern', this.value)">
+                                <option value="none">Без узора</option>
+                                <option value="grid"># Сетка</option>
+                                <option value="dots">•• Точки</option>
+                                <option value="stripes">⫽ Диагональные линии</option>
+                                <option value="hex">⬡ Соты</option>
+                                <option value="waves">〰 Волны</option>
+                                <option value="stars">✦ Звёзды</option>
+                                <option value="circuit">⚡ Микросхемы</option>
+                            </select>
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.65rem; margin-top: 0.6rem; align-items: center;">
                                 <div>
                                     <label style="font-size: 0.73rem; color: var(--text-dim); display: block; margin-bottom: 3px;">Цвет узора:</label>
@@ -1172,15 +1196,15 @@
                         <!-- 4. Поведение анимаций -->
                         <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 0.75rem;">
                             <label style="font-size: 0.78rem; color: var(--text-dim); display: block; margin-bottom: 6px; font-weight: 600;">🌀 Поведение анимаций профиля</label>
-                            <div class="chips-selector-row" id="diyAnimRow" style="font-size: 0.78rem;">
-                                <span class="choice-chip active" data-diy-anim="none" onclick="setDiyThemeProp('anim', 'none')">Статика</span>
-                                <span class="choice-chip" data-diy-anim="drift" onclick="setDiyThemeProp('anim', 'drift')">🌊 Дрейф узора</span>
-                                <span class="choice-chip" data-diy-anim="pulse" onclick="setDiyThemeProp('anim', 'pulse')">💫 Пульс свечения</span>
-                                <span class="choice-chip" data-diy-anim="aurora" onclick="setDiyThemeProp('anim', 'aurora')">🌌 Перелив градиента</span>
-                                <span class="choice-chip" data-diy-anim="breathe" onclick="setDiyThemeProp('anim', 'breathe')">🌬️ Дыхание</span>
-                                <span class="choice-chip" data-diy-anim="float" onclick="setDiyThemeProp('anim', 'float')">🪶 Левитация</span>
-                                <span class="choice-chip" data-diy-anim="glitch" onclick="setDiyThemeProp('anim', 'glitch')">👾 Кибер-глитч</span>
-                            </div>
+                            <select id="diyAnimSelect" class="diy-select" onchange="setDiyThemeProp('anim', this.value)">
+                                <option value="none">Статика (без анимации)</option>
+                                <option value="drift">🌊 Плавный дрейф узора</option>
+                                <option value="pulse">💫 Пульсация свечения</option>
+                                <option value="aurora">🌌 Перелив градиента</option>
+                                <option value="breathe">🌬️ Дыхание карточки</option>
+                                <option value="float">🪶 Лёгкая левитация</option>
+                                <option value="glitch">👾 Кибер-глитч</option>
+                            </select>
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.6rem;">
                                 <div>
                                     <label style="font-size: 0.73rem; color: var(--text-dim); display: flex; justify-content: space-between;">
@@ -1503,6 +1527,8 @@
                 </button>
             </div>
         </form>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -3621,7 +3647,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v24"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v25"></script>
 
 
 <!-- ==========================================

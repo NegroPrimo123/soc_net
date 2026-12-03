@@ -174,15 +174,44 @@ function showToast(message, type = 'success') {
 // AUTHENTICATION MODALS & ACTIONS
 // ==========================================
 function openAuthModal(tab = 'login') {
-    const modal = document.getElementById('authModal');
+    if (tab === 'register') {
+        openRegisterModal();
+    } else {
+        openLoginModal();
+    }
+}
+
+function openLoginModal() {
+    closeRegisterModal();
+    const modal = document.getElementById('loginModal');
     if (!modal) return;
     modal.style.display = 'flex';
-    switchAuthTab(tab);
+    const userInp = document.getElementById('loginUsername');
+    if (userInp) setTimeout(() => userInp.focus(), 40);
+}
+
+function closeLoginModal() {
+    const modal = document.getElementById('loginModal');
+    if (modal) modal.style.display = 'none';
+}
+
+function openRegisterModal() {
+    closeLoginModal();
+    const modal = document.getElementById('registerModal');
+    if (!modal) return;
+    modal.style.display = 'flex';
+    const regInp = document.getElementById('regUsername');
+    if (regInp) setTimeout(() => regInp.focus(), 40);
+}
+
+function closeRegisterModal() {
+    const modal = document.getElementById('registerModal');
+    if (modal) modal.style.display = 'none';
 }
 
 function closeAuthModal() {
-    const modal = document.getElementById('authModal');
-    if (modal) modal.style.display = 'none';
+    closeLoginModal();
+    closeRegisterModal();
 }
 
 function togglePasswordVisibility(inputId, btn) {
@@ -227,31 +256,7 @@ function updateRegPasswordStrength(pwd) {
 }
 
 function switchAuthTab(tab) {
-    const loginForm = document.getElementById('loginForm');
-    const registerForm = document.getElementById('registerForm');
-    const tabLoginBtn = document.getElementById('tabLoginBtn');
-    const tabRegisterBtn = document.getElementById('tabRegisterBtn');
-    const titleEl = document.getElementById('authModalTitle');
-
-    if (tab === 'login') {
-        loginForm.style.display = 'flex';
-        loginForm.style.flexDirection = 'column';
-        registerForm.style.display = 'none';
-        tabLoginBtn.classList.add('active');
-        tabRegisterBtn.classList.remove('active');
-        if (titleEl) titleEl.textContent = 'Добро пожаловать в GoSocial';
-        const userInp = document.getElementById('loginUsername');
-        if (userInp) userInp.focus();
-    } else {
-        loginForm.style.display = 'none';
-        registerForm.style.display = 'flex';
-        registerForm.style.flexDirection = 'column';
-        tabLoginBtn.classList.remove('active');
-        tabRegisterBtn.classList.add('active');
-        if (titleEl) titleEl.textContent = 'Создание защищённого аккаунта';
-        const regInp = document.getElementById('regUsername');
-        if (regInp) regInp.focus();
-    }
+    openAuthModal(tab);
 }
 
 async function fillAndLogin(username, password) {
@@ -4798,6 +4803,10 @@ function syncDiyThemeBuilderUI() {
     setTxt('diyAnimSpeedLabel', `${Number(s.animSpeed).toFixed(1)}с`);
     setVal('diyGlowIntensity', s.glowIntensity);
     setTxt('diyGlowIntensityLabel', `${s.glowIntensity}%`);
+
+    setVal('diyCardBorderStyleSelect', s.cardBorderStyle);
+    setVal('diyPatternSelect', s.pattern);
+    setVal('diyAnimSelect', s.anim);
 
     document.querySelectorAll('#diyCardBorderStyleRow .choice-chip').forEach(c => {
         c.classList.toggle('active', c.getAttribute('data-diy-bstyle') === s.cardBorderStyle);
@@ -14750,6 +14759,7 @@ async function handleCollectionCoverUpload(e) {
 async function handleCreateCollectionSubmit(e) {
     if (e) e.preventDefault();
     const idInput = document.getElementById('editCollectionId');
+    const editId = idInput ? idInput.value.trim() : '';
     const formTitle = document.getElementById('colFormTitle');
     const formDesc = document.getElementById('colFormDesc');
     const formCover = document.getElementById('colFormCoverUrl');
