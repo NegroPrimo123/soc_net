@@ -16227,3 +16227,170 @@ async function confirmPhotoEditor() {
         if (confirmBtn) confirmBtn.disabled = false;
     }
 }
+
+// ==========================================================================
+// PROFILE AVATAR GALLERY (VIEW CLOSER, HISTORY, ADD NEW #1, DELETE PAST)
+// ==========================================================================
+let avatarGalleryList = [];
+let avatarGalleryIndex = 0;
+let avatarGalleryIsOwner = false;
+
+async function openProfileAvatarGallery(userId = null) {
+    const uid = userId || currentProfileUserId || window.CURRENT_USER_ID;
+    if (!uid) return;
+    const modal = document.getElementById('avatarGalleryModal');
+    if (!modal) return;
+
+    avatarGalleryIsOwner = (window.IS_AUTHENTICATED && Number(uid) === Number(window.CURRENT_USER_ID));
+    const ownerActions = document.getElementById('avatarGalleryOwnerActions');
+    if (ownerActions) ownerActions.style.display = avatarGalleryIsOwner ? 'flex' : 'none';
+
+    const titleEl = document.getElementById('avatarGalleryTitle');
+    if (titleEl && currentProfileUserData) {
+        titleEl.textContent = currentProfileUserData.display_name || `@${currentProfileUserData.username}`;
+    }
+
+    try {
+        const res = await fetch(`/api/users/${uid}/avatars`);
+        if (res.ok) {
+            avatarGalleryList = await res.json();
+        }
+    } catch (_) {
+        avatarGalleryList = [];
+    }
+
+    if (!avatarGalleryList || avatarGalleryList.length === 0) {
+        const currentSrc = document.getElementById('heroAvatar')?.src || '/static/avatars/default.svg';
+        avatarGalleryList = [{ id: 0, user_id: uid, avatar_url: currentSrc }];
+    }
+
+    avatarGalleryIndex = 0;
+    renderAvatarGalleryState();
+    modal.style.display = 'flex';
+}
+
+function closeAvatarGalleryModal() {
+    const modal = document.getElementById('avatarGalleryModal');
+    if (modal) modal.style.display = 'none';
+}
+
+function stepAvatarGallery(delta) {
+    if (!avatarGalleryList || avatarGalleryList.length <= 1) return;
+    avatarGalleryIndex = (avatarGalleryIndex + delta + avatarGalleryList.length) % avatarGalleryList.length;
+    renderAvatarGalleryState();
+}
+
+function selectAvatarGalleryIndex(idx) {
+    if (idx < 0 || idx >= avatarGalleryList.length) return;
+    avatarGalleryIndex = idx;
+    renderAvatarGalleryState();
+}
+
+function renderAvatarGalleryState() {
+    const item = avatarGalleryList[avatarGalleryIndex];
+    const mainImg = document.getElementById('avatarGalleryMainImg');
+    const counterEl = document.getElementById('avatarGalleryCounter');
+    const prevBtn = document.getElementById('avatarGalleryPrevBtn');
+    const nextBtn = document.getElementById('avatarGalleryNextBtn');
+    const thumbsEl = document.getElementById('avatarGalleryThumbs');
+    const delBtn = document.getElementById('avatarGalleryDeleteBtn');
+
+    if (mainImg && item) {
+        mainImg.style.animation = 'none';
+        void mainImg.offsetWidth;
+        mainImg.style.animation = 'gsAvatarZoomIn 0.24s cubic-bezier(0.16, 1, 0.3, 1)';
+        mainImg.src = item.avatar_url;
+    }
+    if (counterEl) {
+        counterEl.textContent = `${avatarGalleryIndex + 1} / ${avatarGalleryList.length}`;
+    }
+    const showNav = avatarGalleryList.length > 1;
+    if (prevBtn) prevBtn.style.display = showNav ? 'flex' : 'none';
+    if (nextBtn) nextBtn.style.display = showNav ? 'flex' : 'none';
+
+    if (delBtn) {
+        delBtn.style.display = (avatarGalleryIsOwner && item && item.id > 0) ? 'inline-flex' : 'none';
+    }
+
+    if (thumbsEl) {
+        if (avatarGalleryList.length <= 1) {
+            thumbsEl.style.display = 'none';
+            thumbsEl.innerHTML = '';
+        } else {
+            thumbsEl.style.display = 'flex';
+            thumbsEl.innerHTML = avatarGalleryList.map((av, idx) => `
+                <div class="avatar-gallery-thumb ${idx === avatarGalleryIndex ? 'active' : ''}" onclick="selectAvatarGalleryIndex(${idx})" title="Фото #${idx + 1}">
+                    <img src="${escapeHtml(av.avatar_url)}" alt="Аватар ${idx + 1}">
+                </div>
+            `).join('');
+        }
+    }
+}
+
+async function handleQuickAddAvatarFile(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    e.target.value = '';
+
+    const uploadAndSet = async (finalFile) => {
+        const fd = new FormData();
+        fd.append('file', finalFile);
+        showToast('Загрузка новой аватарки...', 'info');
+        try {
+            const upRes = await fetch('/api/upload', { method: 'POST', body: fd });
+            if (!upRes.ok) throw new Error('Ошибка загрузки файла');
+            const upData = await upRes.json();
+
+            const saveRes = await fetch('/api/users/avatars', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ avatar_url: upData.url })
+            });
+            if (!saveRes.ok) throw new Error('Не удалось обновить аватарку');
+            const saveData = await saveRes.json();
+
+            avatarGalleryList = saveData.avatars || [];
+            avatarGalleryIndex = 0;
+            renderAvatarGalleryState();
+
+            const heroAvatar = document.getElementById('heroAvatar');
+            if (heroAvatar) heroAvatar.src = saveData.avatar_url;
+            const headerAvatar = document.querySelector('.hud-user-avatar, #headerUserAvatar');
+            if (headerAvatar) headerAvatar.src = saveData.avatar_url;
+
+            showToast('Новая аватарка установлена на 1-е место! ✨', 'success');
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    };
+
+    if (file.type.startsWith('image/') && file.type !== 'image/gif' && typeof openPhotoEditorForFile === 'function') {
+        openPhotoEditorForFile(file, uploadAndSet);
+        return;
+    }
+    await uploadAndSet(file);
+}
+
+async function deleteCurrentGalleryAvatar() {
+    const item = avatarGalleryList[avatarGalleryIndex];
+    if (!item || !item.id || item.id <= 0) return;
+
+    try {
+        const res = await fetch(`/api/users/avatars/${item.id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Не удалось удалить аватарку');
+
+        avatarGalleryList = data.avatars || [];
+        if (avatarGalleryList.length === 0) {
+            avatarGalleryList = [{ id: 0, user_id: window.CURRENT_USER_ID, avatar_url: data.active_avatar_url || '/static/avatars/default.svg' }];
+        }
+        avatarGalleryIndex = Math.min(avatarGalleryIndex, avatarGalleryList.length - 1);
+        renderAvatarGalleryState();
+
+        const heroAvatar = document.getElementById('heroAvatar');
+        if (heroAvatar && data.active_avatar_url) heroAvatar.src = data.active_avatar_url;
+        showToast('Аватарка удалена из истории', 'info');
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
+}

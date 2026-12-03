@@ -875,3 +875,10 @@ type UpdateCollectionRequest struct {
 type AddPostToCollectionRequest struct {
 	PostID int `json:"post_id"`
 }
+
+type UserAvatar struct {
+	ID        int       `json:"id"`
+	UserID    int       `json:"user_id"`
+	AvatarURL string    `json:"avatar_url"`
+	CreatedAt time.Time `json:"created_at"`
+}

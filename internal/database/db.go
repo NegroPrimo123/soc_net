@@ -157,6 +157,18 @@ func migrate(db *sql.DB) error {
 	ALTER TABLE users ALTER COLUMN profile_bg_effect TYPE TEXT;
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS security_pin VARCHAR(128) DEFAULT '';
 
+	CREATE TABLE IF NOT EXISTS user_avatars (
+		id SERIAL PRIMARY KEY,
+		user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		avatar_url TEXT NOT NULL,
+		created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+	);
+	CREATE INDEX IF NOT EXISTS idx_user_avatars_user_id ON user_avatars(user_id);
+	INSERT INTO user_avatars (user_id, avatar_url)
+	SELECT id, avatar_url FROM users
+	WHERE avatar_url IS NOT NULL AND avatar_url != '' AND avatar_url NOT LIKE '/static/avatars/default%'
+	  AND NOT EXISTS (SELECT 1 FROM user_avatars ua WHERE ua.user_id = users.id);
+
 	-- Таблица истории покупок VIP-статуса (500 рублей)
 	CREATE TABLE IF NOT EXISTS vip_purchases (
 		id SERIAL PRIMARY KEY,

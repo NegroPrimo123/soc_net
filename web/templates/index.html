@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v26">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v27">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -663,6 +663,40 @@
     </div>
     <div class="lightbox-image-container" onclick="if(event.target===this)closeImageLightbox()">
         <img id="lightboxTargetImage" src="" alt="Full view" class="lightbox-image">
+    </div>
+</div>
+
+<!-- ==========================================
+     ГАЛЕРЕЯ АВАТАРОК ПРОФИЛЯ (ПРОСМОТР, ИСТОРИЯ, ДОБАВЛЕНИЕ, УДАЛЕНИЕ)
+========================================== -->
+<div id="avatarGalleryModal" class="modal-overlay" style="display: none; z-index: 2300;" onclick="if(event.target===this)closeAvatarGalleryModal()">
+    <div class="modal-card avatar-gallery-card">
+        <button type="button" class="modal-close-btn" onclick="closeAvatarGalleryModal()" title="Закрыть">✕</button>
+        <div class="avatar-gallery-header">
+            <div>
+                <div class="modal-header-badge">🖼️ АВАТАРКИ ПРОФИЛЯ</div>
+                <h3 id="avatarGalleryTitle" style="margin: 4px 0 0; font-size: 1.1rem;">Просмотр аватара</h3>
+            </div>
+            <span id="avatarGalleryCounter" class="avatar-gallery-counter">1 / 1</span>
+        </div>
+
+        <div class="avatar-gallery-stage">
+            <button type="button" class="avatar-gallery-nav prev" id="avatarGalleryPrevBtn" onclick="stepAvatarGallery(-1)" title="Предыдущая">‹</button>
+            <img id="avatarGalleryMainImg" src="" alt="Аватар" class="avatar-gallery-main-img">
+            <button type="button" class="avatar-gallery-nav next" id="avatarGalleryNextBtn" onclick="stepAvatarGallery(1)" title="Следующая">›</button>
+        </div>
+
+        <div id="avatarGalleryThumbs" class="avatar-gallery-thumbs"></div>
+
+        <div class="avatar-gallery-footer" id="avatarGalleryOwnerActions" style="display: none;">
+            <input type="file" id="avatarGalleryFileInput" accept="image/*" style="display: none;" onchange="handleQuickAddAvatarFile(event)">
+            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('avatarGalleryFileInput').click()">
+                <span>📷 Добавить новую аватарку</span>
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="avatarGalleryDeleteBtn" style="border-color: rgba(239, 68, 68, 0.5); color: #fca5a5;" onclick="deleteCurrentGalleryAvatar()">
+                <span>🗑️ Удалить это фото</span>
+            </button>
+        </div>
     </div>
 </div>
 
@@ -2291,7 +2325,7 @@
                         </div>
                         <div class="profile-hero-body">
                             <div class="hero-avatar-row">
-                                <div class="avatar-frame-box avatar-frame-default" id="heroAvatarFrameBox">
+                                <div class="avatar-frame-box avatar-frame-default" id="heroAvatarFrameBox" onclick="openProfileAvatarGallery()" style="cursor: pointer;" title="Нажмите, чтобы посмотреть аватарку ближе">
                                     <img src="/static/avatars/default.svg" alt="avatar" id="heroAvatar" class="hero-avatar">
                                 </div>
                                 <div class="hero-actions" id="heroActionsContainer"></div>
@@ -3657,7 +3691,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v26"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v27"></script>
 
 
 <!-- ==========================================

@@ -51,6 +51,9 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("POST /api/users/music/reorder", h.ReorderUserMusic)
 	mux.HandleFunc("DELETE /api/users/music/{id}", h.DeleteUserMusic)
 	mux.HandleFunc("POST /api/users/music/{id}/delete", h.DeleteUserMusic)
+	mux.HandleFunc("GET /api/users/{id}/avatars", h.GetUserAvatars)
+	mux.HandleFunc("POST /api/users/avatars", h.AddUserAvatar)
+	mux.HandleFunc("DELETE /api/users/avatars/{id}", h.DeleteUserAvatar)
 
 	// Gifts API («Цветные карандаши» + сокрытие подарков)
 	mux.HandleFunc("POST /api/gifts", h.SendGift)
