@@ -20,6 +20,8 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("POST /api/auth/login", h.Login)
 	mux.HandleFunc("POST /api/auth/logout", h.Logout)
 	mux.HandleFunc("GET /api/auth/me", h.Me)
+	mux.HandleFunc("POST /api/auth/security", h.UpdateSecuritySettings)
+	mux.HandleFunc("POST /api/auth/sessions/revoke", h.RevokeOtherSessions)
 
 	// Feed & Posts API
 	mux.HandleFunc("GET /api/feed", h.GetFeed)
@@ -49,6 +51,9 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("POST /api/users/music/reorder", h.ReorderUserMusic)
 	mux.HandleFunc("DELETE /api/users/music/{id}", h.DeleteUserMusic)
 	mux.HandleFunc("POST /api/users/music/{id}/delete", h.DeleteUserMusic)
+	mux.HandleFunc("GET /api/users/{id}/avatars", h.GetUserAvatars)
+	mux.HandleFunc("POST /api/users/avatars", h.AddUserAvatar)
+	mux.HandleFunc("DELETE /api/users/avatars/{id}", h.DeleteUserAvatar)
 
 	// Gifts API («Цветные карандаши» + сокрытие подарков)
 	mux.HandleFunc("POST /api/gifts", h.SendGift)
@@ -121,6 +126,9 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("GET /api/user/channel-conversations", h.GetUserChannelConversations)
 	mux.HandleFunc("GET /api/channels/{id}/messages", h.GetChannelMessages)
 	mux.HandleFunc("POST /api/channels/{id}/messages", h.SendChannelMessage)
+	mux.HandleFunc("GET /api/channels/{id}/bans", h.GetChannelBans)
+	mux.HandleFunc("POST /api/channels/{id}/ban", h.BanChannelUser)
+	mux.HandleFunc("DELETE /api/channels/{id}/ban/{userId}", h.UnbanChannelUser)
 
 	// Polls & Voting API (Опросы и голосования)
 	mux.HandleFunc("POST /api/polls", h.CreatePoll)

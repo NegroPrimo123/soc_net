@@ -66,6 +66,7 @@ func (r *ChannelRepository) CreateChannel(creatorID int, req models.CreateChanne
 func (r *ChannelRepository) GetChannelByID(channelID, currentUserID int) (*models.Channel, error) {
 	query := `
 		SELECT c.id, c.creator_id, c.name, c.handle, c.description, c.avatar_url, c.banner_url,
+		       COALESCE(c.accent_color, '#00f0ff'), COALESCE(c.theme, 'default'), COALESCE(c.badge_icon, '📢'),
 		       c.subscribers_count, c.created_at,
 		       u.id, u.username, u.display_name, u.avatar_url,
 		       EXISTS(SELECT 1 FROM channel_members cm WHERE cm.channel_id = c.id AND cm.user_id = $2) AS is_subscribed
@@ -79,6 +80,7 @@ func (r *ChannelRepository) GetChannelByID(channelID, currentUserID int) (*model
 
 	err := r.db.QueryRow(query, channelID, currentUserID).Scan(
 		&ch.ID, &ch.CreatorID, &ch.Name, &ch.Handle, &ch.Description, &ch.AvatarURL, &ch.BannerURL,
+		&ch.AccentColor, &ch.Theme, &ch.BadgeIcon,
 		&ch.SubscribersCount, &ch.CreatedAt,
 		&creator.ID, &creator.Username, &creator.DisplayName, &creator.AvatarURL,
 		&isSubscribed,
@@ -116,6 +118,7 @@ func (r *ChannelRepository) GetChannelByHandle(handle string, currentUserID int)
 func (r *ChannelRepository) ListChannels(currentUserID int, filter string, searchQuery string) ([]models.Channel, error) {
 	baseQuery := `
 		SELECT c.id, c.creator_id, c.name, c.handle, c.description, c.avatar_url, c.banner_url,
+		       COALESCE(c.accent_color, '#00f0ff'), COALESCE(c.theme, 'default'), COALESCE(c.badge_icon, '📢'),
 		       c.subscribers_count, c.created_at,
 		       u.id, u.username, u.display_name, u.avatar_url,
 		       EXISTS(SELECT 1 FROM channel_members cm WHERE cm.channel_id = c.id AND cm.user_id = $1) AS is_subscribed
@@ -161,6 +164,7 @@ func (r *ChannelRepository) ListChannels(currentUserID int, filter string, searc
 
 		err := rows.Scan(
 			&ch.ID, &ch.CreatorID, &ch.Name, &ch.Handle, &ch.Description, &ch.AvatarURL, &ch.BannerURL,
+			&ch.AccentColor, &ch.Theme, &ch.BadgeIcon,
 			&ch.SubscribersCount, &ch.CreatedAt,
 			&creator.ID, &creator.Username, &creator.DisplayName, &creator.AvatarURL,
 			&isSubscribed,
@@ -194,15 +198,31 @@ func (r *ChannelRepository) UpdateChannel(channelID, userID int, req models.Upda
 		return nil, errors.New("название канала не может быть пустым")
 	}
 
+	accent := strings.TrimSpace(req.AccentColor)
+	if accent == "" {
+		accent = "#00f0ff"
+	}
+	theme := strings.TrimSpace(req.Theme)
+	if theme == "" {
+		theme = "default"
+	}
+	badge := strings.TrimSpace(req.BadgeIcon)
+	if badge == "" {
+		badge = "📢"
+	}
+
 	query := `
 		UPDATE channels
 		SET name = $1,
 		    description = $2,
 		    avatar_url = CASE WHEN $3 != '' THEN $3 ELSE avatar_url END,
-		    banner_url = $4
-		WHERE id = $5
+		    banner_url = $4,
+		    accent_color = $5,
+		    theme = $6,
+		    badge_icon = $7
+		WHERE id = $8
 	`
-	_, err = r.db.Exec(query, name, strings.TrimSpace(req.Description), strings.TrimSpace(req.AvatarURL), strings.TrimSpace(req.BannerURL), channelID)
+	_, err = r.db.Exec(query, name, strings.TrimSpace(req.Description), strings.TrimSpace(req.AvatarURL), strings.TrimSpace(req.BannerURL), accent, theme, badge, channelID)
 	if err != nil {
 		return nil, fmt.Errorf("update channel: %w", err)
 	}
@@ -357,8 +377,11 @@ func (r *ChannelRepository) GetUserChannelConversations(userID int) ([]models.Ch
 				SELECT count(1)
 				FROM messages unread
 				WHERE unread.channel_id = c.id
-				  AND unread.receiver_id = $1
 				  AND unread.is_read = FALSE
+				  AND (
+				      (c.creator_id = $1 AND unread.sender_id = u.id AND COALESCE(unread.is_from_channel, FALSE) = FALSE)
+				      OR (c.creator_id != $1 AND unread.receiver_id = $1 AND COALESCE(unread.is_from_channel, FALSE) = TRUE)
+				  )
 			) AS unread_count,
 			(c.creator_id = $1) AS is_creator
 		FROM (
@@ -415,4 +438,60 @@ func (r *ChannelRepository) GetUserChannelConversations(userID int) ([]models.Ch
 	}
 
 	return convs, nil
+}
+
+// BanChannelUser блокирует пользователя в канале и отписывает его
+func (r *ChannelRepository) BanChannelUser(channelID, userID, bannedBy int, reason string) error {
+	_, err := r.db.Exec(`
+		INSERT INTO channel_bans (channel_id, user_id, banned_by, reason)
+		VALUES ($1, $2, $3, $4)
+		ON CONFLICT (channel_id, user_id) DO UPDATE SET reason = EXCLUDED.reason, banned_by = EXCLUDED.banned_by, created_at = NOW()
+	`, channelID, userID, bannedBy, reason)
+	if err != nil {
+		return err
+	}
+	_, _ = r.db.Exec(`DELETE FROM channel_members WHERE channel_id = $1 AND user_id = $2`, channelID, userID)
+	_, _ = r.db.Exec(`UPDATE channels SET subscribers_count = GREATEST(0, (SELECT COUNT(*) FROM channel_members WHERE channel_id = $1)) WHERE id = $1`, channelID)
+	return nil
+}
+
+// UnbanChannelUser снимает блокировку пользователя в канале
+func (r *ChannelRepository) UnbanChannelUser(channelID, userID int) error {
+	_, err := r.db.Exec(`DELETE FROM channel_bans WHERE channel_id = $1 AND user_id = $2`, channelID, userID)
+	return err
+}
+
+// IsChannelBanned проверяет, заблокирован ли пользователь в канале
+func (r *ChannelRepository) IsChannelBanned(channelID, userID int) (bool, error) {
+	var exists bool
+	err := r.db.QueryRow(`SELECT EXISTS(SELECT 1 FROM channel_bans WHERE channel_id = $1 AND user_id = $2)`, channelID, userID).Scan(&exists)
+	return exists, err
+}
+
+// GetChannelBannedUsers возвращает список заблокированных пользователей канала
+func (r *ChannelRepository) GetChannelBannedUsers(channelID int) ([]models.User, error) {
+	rows, err := r.db.Query(`
+		SELECT u.id, u.username, u.display_name, u.avatar_url
+		FROM channel_bans cb
+		JOIN users u ON u.id = cb.user_id
+		WHERE cb.channel_id = $1
+		ORDER BY cb.created_at DESC
+	`, channelID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var users []models.User
+	for rows.Next() {
+		var u models.User
+		if err := rows.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL); err != nil {
+			return nil, err
+		}
+		users = append(users, u)
+	}
+	if users == nil {
+		users = []models.User{}
+	}
+	return users, nil
 }

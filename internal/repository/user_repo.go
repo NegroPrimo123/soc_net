@@ -230,6 +230,9 @@ func (r *UserRepository) UpdateProfile(userID int, req models.UpdateProfileReque
 	if err != nil {
 		return nil, fmt.Errorf("update profile: %w", err)
 	}
+	if strings.TrimSpace(req.AvatarURL) != "" {
+		_ = r.RecordAvatarIfChanged(userID, strings.TrimSpace(req.AvatarURL))
+	}
 	return r.GetByID(userID, userID)
 }
 
@@ -670,4 +673,139 @@ func (r *UserRepository) DeleteUserMusic(musicID, userID int) error {
 	}
 
 	return nil
+}
+
+// SetSecurityPIN sets or clears a bcrypt-hashed 2FA security PIN for the user.
+func (r *UserRepository) SetSecurityPIN(userID int, pin string) error {
+	clean := strings.TrimSpace(pin)
+	if clean == "" {
+		_, err := r.db.Exec("UPDATE users SET security_pin = '' WHERE id = $1", userID)
+		return err
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(clean), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	_, err = r.db.Exec("UPDATE users SET security_pin = $1 WHERE id = $2", string(hash), userID)
+	return err
+}
+
+// VerifySecurityPIN checks whether a user has a 2FA PIN enabled and validates the candidate PIN.
+func (r *UserRepository) VerifySecurityPIN(userID int, pin string) (bool, bool, error) {
+	var stored string
+	err := r.db.QueryRow("SELECT COALESCE(security_pin, '') FROM users WHERE id = $1", userID).Scan(&stored)
+	if err != nil {
+		return false, false, err
+	}
+	if stored == "" {
+		return false, true, nil
+	}
+	if strings.TrimSpace(pin) == "" {
+		return true, false, nil
+	}
+	err = bcrypt.CompareHashAndPassword([]byte(stored), []byte(strings.TrimSpace(pin)))
+	return true, err == nil, nil
+}
+
+// ChangePassword verifies currentPassword and updates password_hash to newPassword.
+func (r *UserRepository) ChangePassword(userID int, currentPassword, newPassword string) error {
+	var hash string
+	err := r.db.QueryRow("SELECT password_hash FROM users WHERE id = $1", userID).Scan(&hash)
+	if err != nil {
+		return fmt.Errorf("пользователь не найден")
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(currentPassword)); err != nil {
+		return fmt.Errorf("неверный текущий пароль")
+	}
+	newHash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	_, err = r.db.Exec("UPDATE users SET password_hash = $1 WHERE id = $2", string(newHash), userID)
+	return err
+}
+
+// RevokeOtherSessions deletes all sessions for userID except the currentToken.
+func (r *UserRepository) RevokeOtherSessions(userID int, currentToken string) error {
+	_, err := r.db.Exec("DELETE FROM sessions WHERE user_id = $1 AND token != $2", userID, currentToken)
+	return err
+}
+
+// RecordAvatarIfChanged inserts avatarURL into user_avatars if it differs from the latest entry.
+func (r *UserRepository) RecordAvatarIfChanged(userID int, avatarURL string) error {
+	clean := strings.TrimSpace(avatarURL)
+	if clean == "" {
+		return nil
+	}
+	var latest string
+	err := r.db.QueryRow("SELECT avatar_url FROM user_avatars WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1", userID).Scan(&latest)
+	if err == nil && latest == clean {
+		return nil
+	}
+	_, err = r.db.Exec("INSERT INTO user_avatars (user_id, avatar_url) VALUES ($1, $2)", userID, clean)
+	return err
+}
+
+// AddUserAvatar pushes a new avatar to #1 (previous #1 becomes #2) and updates users.avatar_url.
+func (r *UserRepository) AddUserAvatar(userID int, avatarURL string) ([]models.UserAvatar, error) {
+	clean := strings.TrimSpace(avatarURL)
+	if clean == "" {
+		return nil, fmt.Errorf("пустой URL аватарки")
+	}
+	if _, err := r.db.Exec("INSERT INTO user_avatars (user_id, avatar_url) VALUES ($1, $2)", userID, clean); err != nil {
+		return nil, err
+	}
+	if _, err := r.db.Exec("UPDATE users SET avatar_url = $1 WHERE id = $2", clean, userID); err != nil {
+		return nil, err
+	}
+	return r.GetUserAvatars(userID)
+}
+
+// GetUserAvatars returns all avatars for userID ordered newest-first (#1 = current, #2 = previous, ...).
+func (r *UserRepository) GetUserAvatars(userID int) ([]models.UserAvatar, error) {
+	rows, err := r.db.Query(`
+		SELECT id, user_id, avatar_url, created_at
+		FROM user_avatars
+		WHERE user_id = $1
+		ORDER BY created_at DESC, id DESC
+	`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []models.UserAvatar
+	for rows.Next() {
+		var a models.UserAvatar
+		if err := rows.Scan(&a.ID, &a.UserID, &a.AvatarURL, &a.CreatedAt); err != nil {
+			return nil, err
+		}
+		list = append(list, a)
+	}
+	if list == nil {
+		list = []models.UserAvatar{}
+	}
+	return list, nil
+}
+
+// DeleteUserAvatar removes an avatar from history and promotes the next latest avatar (or default).
+func (r *UserRepository) DeleteUserAvatar(avatarID, userID int) (string, []models.UserAvatar, error) {
+	res, err := r.db.Exec("DELETE FROM user_avatars WHERE id = $1 AND user_id = $2", avatarID, userID)
+	if err != nil {
+		return "", nil, err
+	}
+	affected, _ := res.RowsAffected()
+	if affected == 0 {
+		return "", nil, fmt.Errorf("аватарка не найдена")
+	}
+
+	var nextURL string
+	err = r.db.QueryRow("SELECT avatar_url FROM user_avatars WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1", userID).Scan(&nextURL)
+	if err == sql.ErrNoRows || strings.TrimSpace(nextURL) == "" {
+		nextURL = "/static/avatars/default.svg"
+	}
+	_, _ = r.db.Exec("UPDATE users SET avatar_url = $1 WHERE id = $2", nextURL, userID)
+
+	list, err := r.GetUserAvatars(userID)
+	return nextURL, list, err
 }

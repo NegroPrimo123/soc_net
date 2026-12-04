@@ -153,7 +153,21 @@ func migrate(db *sql.DB) error {
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_custom_title VARCHAR(100) DEFAULT '';
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS vip_post_line_color VARCHAR(50) DEFAULT 'gold';
 	ALTER TABLE users ALTER COLUMN status_emoji TYPE VARCHAR(100);
-	ALTER TABLE users ALTER COLUMN avatar_frame TYPE VARCHAR(255);
+	ALTER TABLE users ALTER COLUMN avatar_frame TYPE TEXT;
+	ALTER TABLE users ALTER COLUMN profile_bg_effect TYPE TEXT;
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS security_pin VARCHAR(128) DEFAULT '';
+
+	CREATE TABLE IF NOT EXISTS user_avatars (
+		id SERIAL PRIMARY KEY,
+		user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		avatar_url TEXT NOT NULL,
+		created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+	);
+	CREATE INDEX IF NOT EXISTS idx_user_avatars_user_id ON user_avatars(user_id);
+	INSERT INTO user_avatars (user_id, avatar_url)
+	SELECT id, avatar_url FROM users
+	WHERE avatar_url IS NOT NULL AND avatar_url != '' AND avatar_url NOT LIKE '/static/avatars/default%'
+	  AND NOT EXISTS (SELECT 1 FROM user_avatars ua WHERE ua.user_id = users.id);
 
 	-- Таблица истории покупок VIP-статуса (500 рублей)
 	CREATE TABLE IF NOT EXISTS vip_purchases (
@@ -640,6 +654,47 @@ func migrate(db *sql.DB) error {
 	);
 	CREATE INDEX IF NOT EXISTS idx_collection_posts_col ON collection_posts(collection_id, added_at DESC);
 	CREATE INDEX IF NOT EXISTS idx_collection_posts_post ON collection_posts(post_id);
+
+	CREATE TABLE IF NOT EXISTS channel_bans (
+		channel_id INT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+		user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		banned_by INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		reason TEXT DEFAULT '',
+		created_at TIMESTAMPTZ DEFAULT NOW(),
+		PRIMARY KEY (channel_id, user_id)
+	);
+	CREATE INDEX IF NOT EXISTS idx_channel_bans_channel ON channel_bans(channel_id);
+
+	ALTER TABLE channels ADD COLUMN IF NOT EXISTS accent_color VARCHAR(20) DEFAULT '#00f0ff';
+	ALTER TABLE channels ADD COLUMN IF NOT EXISTS theme VARCHAR(40) DEFAULT 'default';
+	ALTER TABLE channels ADD COLUMN IF NOT EXISTS badge_icon VARCHAR(20) DEFAULT '📢';
+
+	UPDATE channels SET
+		accent_color = CASE (id % 6)
+			WHEN 0 THEN '#00f0ff'
+			WHEN 1 THEN '#ffd700'
+			WHEN 2 THEN '#a855f7'
+			WHEN 3 THEN '#ff2a6d'
+			WHEN 4 THEN '#10b981'
+			ELSE '#38bdf8'
+		END,
+		theme = CASE (id % 6)
+			WHEN 0 THEN 'neon-grid'
+			WHEN 1 THEN 'obsidian-gold'
+			WHEN 2 THEN 'celestial-aurora'
+			WHEN 3 THEN 'crimson-pulse'
+			WHEN 4 THEN 'emerald-matrix'
+			ELSE 'cyber-ice'
+		END,
+		badge_icon = CASE (id % 6)
+			WHEN 0 THEN '⚡'
+			WHEN 1 THEN '👑'
+			WHEN 2 THEN '🔮'
+			WHEN 3 THEN '🔥'
+			WHEN 4 THEN '🌿'
+			ELSE '💎'
+		END
+	WHERE COALESCE(theme, '') = '' OR theme = 'default';
 	`
 	_, err = db.Exec(newFeaturesMigrations)
 	if err != nil {

@@ -464,3 +464,72 @@ func (h *Handler) PurchaseVIP(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+
+// GetUserAvatars returns a user's avatar gallery ordered newest-first.
+func (h *Handler) GetUserAvatars(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	userID, err := strconv.Atoi(idStr)
+	if err != nil || userID <= 0 {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный ID пользователя"})
+		return
+	}
+	avatars, err := h.userRepo.GetUserAvatars(userID)
+	if err != nil {
+		respondJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	if len(avatars) == 0 {
+		if u, err := h.userRepo.GetByID(userID, userID); err == nil && u != nil && strings.TrimSpace(u.AvatarURL) != "" {
+			avatars = []models.UserAvatar{{ID: 0, UserID: userID, AvatarURL: u.AvatarURL}}
+		}
+	}
+	respondJSON(w, http.StatusOK, avatars)
+}
+
+// AddUserAvatar sets a new #1 avatar while shifting the previous #1 to #2.
+func (h *Handler) AddUserAvatar(w http.ResponseWriter, r *http.Request) {
+	currentUser := h.getUserFromRequest(r)
+	if currentUser == nil {
+		respondJSON(w, http.StatusUnauthorized, map[string]string{"error": "войдите в аккаунт"})
+		return
+	}
+	var req struct {
+		AvatarURL string `json:"avatar_url"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный формат запроса"})
+		return
+	}
+	avatars, err := h.userRepo.AddUserAvatar(currentUser.ID, req.AvatarURL)
+	if err != nil {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]interface{}{
+		"avatar_url": strings.TrimSpace(req.AvatarURL),
+		"avatars":    avatars,
+	})
+}
+
+// DeleteUserAvatar deletes an avatar from the user's history and promotes the next one.
+func (h *Handler) DeleteUserAvatar(w http.ResponseWriter, r *http.Request) {
+	currentUser := h.getUserFromRequest(r)
+	if currentUser == nil {
+		respondJSON(w, http.StatusUnauthorized, map[string]string{"error": "войдите в аккаунт"})
+		return
+	}
+	avatarID, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil || avatarID <= 0 {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный ID аватарки"})
+		return
+	}
+	nextURL, avatars, err := h.userRepo.DeleteUserAvatar(avatarID, currentUser.ID)
+	if err != nil {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]interface{}{
+		"active_avatar_url": nextURL,
+		"avatars":           avatars,
+	})
+}

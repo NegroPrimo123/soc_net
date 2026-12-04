@@ -63,7 +63,7 @@ func (r *NotificationRepository) GetGroupedNotifications(userID int, limit int) 
 		u.id, u.username, u.display_name, u.avatar_url, u.bio
 	FROM notifications n
 	JOIN users u ON u.id = n.actor_id
-	WHERE n.user_id = $1
+	WHERE n.user_id = $1 AND n.is_read = FALSE
 	ORDER BY n.created_at DESC
 	LIMIT $2
 	`
@@ -98,6 +98,8 @@ func (r *NotificationRepository) GetGroupedNotifications(userID int, limit int) 
 			groupKey = fmt.Sprintf("like_%d", n.TargetID)
 		case "comment":
 			groupKey = fmt.Sprintf("comment_%d", n.TargetID)
+		case "comment_reply":
+			groupKey = fmt.Sprintf("reply_%d", n.TargetID)
 		case "follow":
 			groupKey = "follow_all"
 		case "message":
@@ -185,6 +187,18 @@ func (r *NotificationRepository) GetGroupedNotifications(userID int, limit int) 
 				g.Snippet = fmt.Sprintf("«%s»", truncateString(g.Snippet, 80))
 			}
 
+		case "comment_reply":
+			if g.TotalCount == 1 {
+				g.Title = fmt.Sprintf("%s ответил(а) на ваш комментарий", firstActorName)
+			} else {
+				g.Title = fmt.Sprintf("%s и ещё %d пользователей ответили на ваш комментарий", firstActorName, g.TotalCount-1)
+			}
+			if g.Snippet == "" {
+				g.Snippet = "↩️ Новый ответ на комментарий"
+			} else {
+				g.Snippet = fmt.Sprintf("«%s»", truncateString(g.Snippet, 80))
+			}
+
 		case "follow":
 			if g.TotalCount == 1 {
 				g.Title = fmt.Sprintf("%s подписался(-лась) на ваши обновления", firstActorName)
@@ -224,13 +238,13 @@ func (r *NotificationRepository) MarkAsRead(userID int, ids []int) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	query := `UPDATE notifications SET is_read = TRUE WHERE user_id = $1 AND id = ANY($2)`
+	query := `DELETE FROM notifications WHERE user_id = $1 AND id = ANY($2)`
 	_, err := r.db.Exec(query, userID, pq.Array(ids))
 	return err
 }
 
 func (r *NotificationRepository) MarkAllAsRead(userID int) error {
-	query := `UPDATE notifications SET is_read = TRUE WHERE user_id = $1 AND is_read = FALSE`
+	query := `DELETE FROM notifications WHERE user_id = $1`
 	_, err := r.db.Exec(query, userID)
 	return err
 }

@@ -237,6 +237,11 @@ func (h *Handler) SubscribeChannel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if banned, _ := h.channelRepo.IsChannelBanned(channelID, authUser.ID); banned {
+		respondJSON(w, http.StatusForbidden, map[string]string{"error": "Вы заблокированы в этом канале"})
+		return
+	}
+
 	if err := h.channelRepo.Subscribe(channelID, authUser.ID); err != nil {
 		respondJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
@@ -365,6 +370,13 @@ func (h *Handler) CreateChannelPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if channel.CreatorID != authUser.ID && channel.Role != "creator" && channel.Role != "admin" {
+		if banned, _ := h.channelRepo.IsChannelBanned(channelID, authUser.ID); banned {
+			respondJSON(w, http.StatusForbidden, map[string]string{"error": "Вы заблокированы в этом канале"})
+			return
+		}
+	}
+
 	if channel.Role != "creator" && channel.Role != "admin" {
 		respondJSON(w, http.StatusForbidden, map[string]string{"error": "только администраторы канала могут публиковать посты"})
 		return
@@ -460,6 +472,13 @@ func (h *Handler) GetChannelMessages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if channel.CreatorID != authUser.ID && channel.Role != "creator" && channel.Role != "admin" {
+		if banned, _ := h.channelRepo.IsChannelBanned(channelID, authUser.ID); banned {
+			respondJSON(w, http.StatusForbidden, map[string]string{"error": "Вы заблокированы в этом канале"})
+			return
+		}
+	}
+
 	targetSubscriberID := authUser.ID
 	// Если запрашивает создатель канала и передан параметр subscriber_id
 	if channel.Role == "creator" || channel.Role == "admin" {
@@ -517,6 +536,13 @@ func (h *Handler) SendChannelMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if channel.CreatorID != authUser.ID && channel.Role != "creator" && channel.Role != "admin" {
+		if banned, _ := h.channelRepo.IsChannelBanned(channelID, authUser.ID); banned {
+			respondJSON(w, http.StatusForbidden, map[string]string{"error": "Вы заблокированы в этом канале"})
+			return
+		}
+	}
+
 	var req models.SendMessageRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный формат запроса"})
@@ -550,4 +576,124 @@ func (h *Handler) SendChannelMessage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondJSON(w, http.StatusCreated, msg)
+}
+
+// GetChannelBans возвращает список заблокированных пользователей канала (для создателя/админа)
+func (h *Handler) GetChannelBans(w http.ResponseWriter, r *http.Request) {
+	authUser := h.getUserFromRequest(r)
+	if authUser == nil {
+		respondJSON(w, http.StatusUnauthorized, map[string]string{"error": "необходима авторизация"})
+		return
+	}
+	channelID, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный ID канала"})
+		return
+	}
+	ch, err := h.channelRepo.GetChannelByID(channelID, authUser.ID)
+	if err != nil {
+		respondJSON(w, http.StatusNotFound, map[string]string{"error": "канал не найден"})
+		return
+	}
+	if ch.CreatorID != authUser.ID && ch.Role != "creator" && ch.Role != "admin" {
+		respondJSON(w, http.StatusForbidden, map[string]string{"error": "нет прав"})
+		return
+	}
+	users, err := h.channelRepo.GetChannelBannedUsers(channelID)
+	if err != nil {
+		respondJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	respondJSON(w, http.StatusOK, users)
+}
+
+// BanChannelUser блокирует пользователя в канале по user_id или username
+func (h *Handler) BanChannelUser(w http.ResponseWriter, r *http.Request) {
+	authUser := h.getUserFromRequest(r)
+	if authUser == nil {
+		respondJSON(w, http.StatusUnauthorized, map[string]string{"error": "необходима авторизация"})
+		return
+	}
+	channelID, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный ID канала"})
+		return
+	}
+	ch, err := h.channelRepo.GetChannelByID(channelID, authUser.ID)
+	if err != nil {
+		respondJSON(w, http.StatusNotFound, map[string]string{"error": "канал не найден"})
+		return
+	}
+	if ch.CreatorID != authUser.ID && ch.Role != "creator" && ch.Role != "admin" {
+		respondJSON(w, http.StatusForbidden, map[string]string{"error": "только владелец канала может блокировать пользователей"})
+		return
+	}
+
+	var req struct {
+		UserID   int    `json:"user_id"`
+		Username string `json:"username"`
+		Reason   string `json:"reason"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный формат запроса"})
+		return
+	}
+
+	targetID := req.UserID
+	if targetID == 0 && strings.TrimSpace(req.Username) != "" {
+		clean := strings.TrimPrefix(strings.TrimSpace(req.Username), "@")
+		u, err := h.userRepo.GetByUsername(clean)
+		if err != nil || u == nil {
+			respondJSON(w, http.StatusNotFound, map[string]string{"error": "пользователь не найден"})
+			return
+		}
+		targetID = u.ID
+	}
+	if targetID <= 0 {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "укажите пользователя"})
+		return
+	}
+	if targetID == ch.CreatorID || targetID == authUser.ID {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "нельзя заблокировать владельца канала"})
+		return
+	}
+
+	if err := h.channelRepo.BanChannelUser(channelID, targetID, authUser.ID, strings.TrimSpace(req.Reason)); err != nil {
+		respondJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]interface{}{"status": "banned", "user_id": targetID})
+}
+
+// UnbanChannelUser разблокирует пользователя в канале
+func (h *Handler) UnbanChannelUser(w http.ResponseWriter, r *http.Request) {
+	authUser := h.getUserFromRequest(r)
+	if authUser == nil {
+		respondJSON(w, http.StatusUnauthorized, map[string]string{"error": "необходима авторизация"})
+		return
+	}
+	channelID, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный ID канала"})
+		return
+	}
+	targetID, err := strconv.Atoi(r.PathValue("userId"))
+	if err != nil {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "неверный ID пользователя"})
+		return
+	}
+	ch, err := h.channelRepo.GetChannelByID(channelID, authUser.ID)
+	if err != nil {
+		respondJSON(w, http.StatusNotFound, map[string]string{"error": "канал не найден"})
+		return
+	}
+	if ch.CreatorID != authUser.ID && ch.Role != "creator" && ch.Role != "admin" {
+		respondJSON(w, http.StatusForbidden, map[string]string{"error": "нет прав"})
+		return
+	}
+	if err := h.channelRepo.UnbanChannelUser(channelID, targetID); err != nil {
+		respondJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	respondJSON(w, http.StatusOK, map[string]interface{}{"status": "unbanned", "user_id": targetID})
 }

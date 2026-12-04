@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 type User struct {
 	ID int `json:"id"`
@@ -250,8 +253,10 @@ type Comment struct {
 
 	Content string `json:"content"`
 
-	ParentID      *int `json:"parent_id,omitempty"`
-	ReplyToUserID *int `json:"reply_to_user_id,omitempty"`
+	ParentID         *int   `json:"parent_id,omitempty"`
+	ReplyToUserID    *int   `json:"reply_to_user_id,omitempty"`
+	ParentContent    string `json:"parent_content,omitempty"`
+	ParentAuthorName string `json:"parent_author_name,omitempty"`
 
 	IsEdited bool `json:"is_edited"`
 
@@ -298,6 +303,8 @@ type Post struct {
 
 	IsLiked bool `json:"is_liked"`
 
+	IsSaved bool `json:"is_saved"`
+
 	// Криптографическая защита и цифровая подпись Ed25519
 	Signature    string `json:"signature,omitempty"`
 	AuthorPubKey string `json:"author_pubkey,omitempty"`
@@ -308,6 +315,23 @@ type Post struct {
 	RankingFactors *RankingFactors `json:"ranking_factors,omitempty"`
 
 	Comments []Comment `json:"comments,omitempty"`
+}
+
+// ImageList splits pipe-separated ImageURL values into individual image URLs for multi-photo posts.
+func (p Post) ImageList() []string {
+	raw := strings.TrimSpace(p.ImageURL)
+	if raw == "" {
+		return nil
+	}
+	parts := strings.Split(raw, "|")
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		u := strings.TrimSpace(part)
+		if u != "" {
+			out = append(out, u)
+		}
+	}
+	return out
 }
 
 type CreatePostRequest struct {
@@ -364,6 +388,8 @@ type RegisterRequest struct {
 
 	Password string `json:"password"`
 
+	SecurityPIN string `json:"security_pin,omitempty"`
+
 	Bio string `json:"bio"`
 
 	AvatarURL string `json:"avatar_url"`
@@ -373,6 +399,8 @@ type LoginRequest struct {
 	Username string `json:"username"`
 
 	Password string `json:"password"`
+
+	SecurityPIN string `json:"security_pin,omitempty"`
 }
 
 type AuthResponse struct {
@@ -463,6 +491,9 @@ type Channel struct {
 	Description      string    `json:"description"`
 	AvatarURL        string    `json:"avatar_url"`
 	BannerURL        string    `json:"banner_url"`
+	AccentColor      string    `json:"accent_color"`
+	Theme            string    `json:"theme"`
+	BadgeIcon        string    `json:"badge_icon"`
 	SubscribersCount int       `json:"subscribers_count"`
 	CreatedAt        time.Time `json:"created_at"`
 	IsCreator        bool      `json:"is_creator,omitempty"`
@@ -493,6 +524,9 @@ type UpdateChannelRequest struct {
 	Description string `json:"description"`
 	AvatarURL   string `json:"avatar_url,omitempty"`
 	BannerURL   string `json:"banner_url,omitempty"`
+	AccentColor string `json:"accent_color,omitempty"`
+	Theme       string `json:"theme,omitempty"`
+	BadgeIcon   string `json:"badge_icon,omitempty"`
 }
 
 type ChannelConversation struct {
@@ -840,4 +874,11 @@ type UpdateCollectionRequest struct {
 
 type AddPostToCollectionRequest struct {
 	PostID int `json:"post_id"`
+}
+
+type UserAvatar struct {
+	ID        int       `json:"id"`
+	UserID    int       `json:"user_id"`
+	AvatarURL string    `json:"avatar_url"`
+	CreatedAt time.Time `json:"created_at"`
 }
