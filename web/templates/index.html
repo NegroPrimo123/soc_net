@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GoSocial — Киберпанк Социальная Сеть</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v29">
+    <link rel="stylesheet" href="/static/css/style.css?v=cyber_suite_final_v30">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
@@ -3042,33 +3042,73 @@
             <div id="channelsView" class="view-panel" style="display: none;">
                 <!-- Секция каталога каналов -->
                 <div id="channelsCatalogSection" class="channels-catalog-section">
-                    <div class="channels-hero-header">
-                        <div class="channels-title-col">
-                            <div class="channels-badge-tag">📢 СЕТЬ СООБЩЕСТВ</div>
-                            <h2 class="channels-main-title">Каналы GoSocial</h2>
-                            <p class="channels-desc">Тематические блоги, новости и сообщества с возможностью анонимных сообщений с каналом</p>
+                    <div class="channels-hub-hero">
+                        <div class="channels-hub-bg-grid"></div>
+                        <div class="channels-hub-top">
+                            <div class="channels-title-col">
+                                <div class="channels-badge-tag">📡 CHANNEL NETWORK • BROADCAST HUB</div>
+                                <h2 class="channels-main-title">Каналы GoSocial</h2>
+                                <p class="channels-desc">Авторские медиа, закрытые комьюнити и тематические потоки с уникальным оформлением и анонимным чатом</p>
+                            </div>
+                            <div class="channels-header-actions">
+                                <button type="button" class="btn btn-primary btn-cyber-glow channels-create-cta" onclick="openCreateChannelModal()">
+                                    <span>✦</span> Создать канал
+                                </button>
+                            </div>
                         </div>
-                        <div class="channels-header-actions">
-                            <button type="button" class="btn btn-primary btn-cyber-glow" onclick="openCreateChannelModal()">
-                                <span>➕</span> Создать канал
-                            </button>
+
+                        <div class="channels-stats-strip">
+                            <div class="channels-stat-card">
+                                <span class="channels-stat-icon">🌐</span>
+                                <div>
+                                    <div class="channels-stat-val" id="channelsStatTotal">0</div>
+                                    <div class="channels-stat-lbl">Каналов в каталоге</div>
+                                </div>
+                            </div>
+                            <div class="channels-stat-card">
+                                <span class="channels-stat-icon">✓</span>
+                                <div>
+                                    <div class="channels-stat-val" id="channelsStatSubscribed">0</div>
+                                    <div class="channels-stat-lbl">Ваши подписки</div>
+                                </div>
+                            </div>
+                            <div class="channels-stat-card">
+                                <span class="channels-stat-icon">👥</span>
+                                <div>
+                                    <div class="channels-stat-val" id="channelsStatMembers">0</div>
+                                    <div class="channels-stat-lbl">Участников в сети</div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Табы фильтрации каналов -->
-                    <div class="channels-tabs-bar">
-                        <button class="channels-tab-btn active" id="tabChannelsSubscribed" onclick="switchChannelsTab('subscribed')">
-                            <span>Мои подписки</span>
-                        </button>
-                        <button class="channels-tab-btn" id="tabChannelsMy" onclick="switchChannelsTab('my')">
-                            <span>Каналы под моим управлением</span>
-                        </button>
-                    </div>
+                    <!-- Панель управления: табы, поиск и фильтр стилей -->
+                    <div class="channels-control-deck">
+                        <div class="channels-deck-top">
+                            <div class="channels-tabs-bar">
+                                <button class="channels-tab-btn active" id="tabChannelsSubscribed" onclick="switchChannelsTab('subscribed')">
+                                    <span>🌐 Все и подписки</span>
+                                </button>
+                                <button class="channels-tab-btn" id="tabChannelsMy" onclick="switchChannelsTab('my')">
+                                    <span>👑 Под моим управлением</span>
+                                </button>
+                            </div>
 
-                    <!-- Поиск каналов -->
-                    <div class="channels-search-bar">
-                        <span class="channels-search-icon"><img src="/static/icons/search.png" class="search-symbol-img" alt="Поиск"></span>
-                        <input type="text" id="channelsSearchInput" placeholder="Поиск каналов по названию, описанию или @юзернейму..." oninput="handleChannelsSearch(event)">
+                            <div class="channels-search-bar">
+                                <span class="channels-search-icon"><img src="/static/icons/search.png" class="search-symbol-img" alt="Поиск"></span>
+                                <input type="text" id="channelsSearchInput" placeholder="Поиск по названию, описанию или @handle..." oninput="handleChannelsSearch(event)">
+                            </div>
+                        </div>
+
+                        <div class="channels-theme-filter-row" id="channelsThemeFilterRow">
+                            <button type="button" class="channels-theme-pill active" data-theme-filter="all" onclick="filterChannelsByTheme('all')">✦ Все стили</button>
+                            <button type="button" class="channels-theme-pill" data-theme-filter="neon-grid" onclick="filterChannelsByTheme('neon-grid')">⚡ Neon Grid</button>
+                            <button type="button" class="channels-theme-pill" data-theme-filter="obsidian-gold" onclick="filterChannelsByTheme('obsidian-gold')">👑 Obsidian Gold</button>
+                            <button type="button" class="channels-theme-pill" data-theme-filter="celestial-aurora" onclick="filterChannelsByTheme('celestial-aurora')">🌌 Aurora</button>
+                            <button type="button" class="channels-theme-pill" data-theme-filter="crimson-pulse" onclick="filterChannelsByTheme('crimson-pulse')">🔥 Crimson</button>
+                            <button type="button" class="channels-theme-pill" data-theme-filter="emerald-matrix" onclick="filterChannelsByTheme('emerald-matrix')">🟩 Matrix</button>
+                            <button type="button" class="channels-theme-pill" data-theme-filter="cyber-ice" onclick="filterChannelsByTheme('cyber-ice')">❄️ Cyber Ice</button>
+                        </div>
                     </div>
 
                     <!-- Сетка каналов -->
@@ -3080,9 +3120,10 @@
                 <!-- Секция страницы выбранного канала -->
                 <div id="channelDetailSection" class="channel-detail-section" style="display: none;">
                     <div class="channel-nav-back">
-                        <button type="button" class="btn btn-secondary btn-xs" onclick="closeChannelDetail()">
-                            <span>←</span> Назад к списку каналов
+                        <button type="button" class="btn btn-secondary btn-xs channel-back-pill" onclick="closeChannelDetail()">
+                            <span>←</span> Назад к каталогу
                         </button>
+                        <span class="channel-breadcrumb-handle" id="channelBreadcrumbHandle">@channel</span>
                     </div>
 
                     <!-- Оформление канала (Баннер, Аватарка, Название, Описание, Участники) -->
@@ -3099,7 +3140,7 @@
                             <div class="channel-info-column">
                                 <div class="channel-title-row">
                                     <h1 class="channel-hero-name" id="channelHeroName">Название канала</h1>
-                                    <span class="channel-official-badge">📢 КАНАЛ</span>
+                                    <span class="channel-official-badge" id="channelOfficialBadge">📢 КАНАЛ</span>
                                 </div>
                                 <div class="channel-sub-info-row">
                                     <span class="channel-hero-handle" id="channelHeroHandle">@handle</span>
@@ -3691,7 +3732,7 @@
     window.CURRENT_SEARCH = "{{.SearchQuery}}";
     window.CURRENT_TAG = "{{.TagQuery}}";
 </script>
-<script src="/static/js/app.js?v=cyber_suite_final_v29"></script>
+<script src="/static/js/app.js?v=cyber_suite_final_v30"></script>
 
 
 <!-- ==========================================

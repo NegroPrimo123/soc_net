@@ -10317,32 +10317,66 @@ async function handleChannelsSearch(e) {
     }
 }
 
+let activeChannelThemeFilter = 'all';
+
+function filterChannelsByTheme(themeKey) {
+    activeChannelThemeFilter = themeKey || 'all';
+    document.querySelectorAll('#channelsThemeFilterRow .channels-theme-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-theme-filter') === activeChannelThemeFilter);
+    });
+    renderChannelsGrid(channelsListCache);
+}
+
+function updateChannelsHubStats(channels) {
+    const list = channels || [];
+    const totalEl = document.getElementById('channelsStatTotal');
+    const subEl = document.getElementById('channelsStatSubscribed');
+    const membersEl = document.getElementById('channelsStatMembers');
+    if (totalEl) totalEl.textContent = list.length;
+    if (subEl) subEl.textContent = list.filter(c => !!c.is_subscribed).length;
+    if (membersEl) {
+        const totalMembers = list.reduce((acc, c) => acc + (c.subscribers_count || 0), 0);
+        membersEl.textContent = totalMembers;
+    }
+}
+
 function renderChannelsGrid(channels) {
     const grid = document.getElementById('channelsCardsGrid');
     if (!grid) return;
-    if (!channels || channels.length === 0) {
+
+    updateChannelsHubStats(channelsListCache.length ? channelsListCache : channels);
+
+    let list = channels || [];
+    if (activeChannelThemeFilter && activeChannelThemeFilter !== 'all') {
+        list = list.filter(ch => (ch.theme || 'neon-grid') === activeChannelThemeFilter);
+    }
+
+    if (list.length === 0) {
         grid.innerHTML = `
             <div class="channels-loading" style="grid-column: 1 / -1;">
-                <span style="font-size: 2rem; display: block; margin-bottom: 8px;">📢</span>
-                Пока нет каналов в этом разделе.<br>
-                <button class="btn btn-outline btn-xs" style="margin-top: 10px;" onclick="openCreateChannelModal()">Создать первый канал</button>
+                <span style="font-size: 2.4rem; display: block; margin-bottom: 10px;">📡</span>
+                Пока нет каналов по выбранному фильтру.<br>
+                <button class="btn btn-outline btn-xs" style="margin-top: 12px;" onclick="openCreateChannelModal()">✦ Создать канал</button>
             </div>
         `;
         return;
     }
 
-    grid.innerHTML = channels.map(ch => {
+    grid.innerHTML = list.map(ch => {
         const bannerStyle = ch.banner_url ? `style="background-image: url('${escapeHtml(ch.banner_url)}');"` : '';
         const themeClass = ch.theme ? `channel-theme-${escapeHtml(ch.theme)}` : 'channel-theme-neon-grid';
         const accentColor = ch.accent_color || '#00f0ff';
         const badgeIcon = ch.badge_icon || '📢';
         const isSub = !!ch.is_subscribed;
+        const isOwner = !!(ch.is_creator || (window.CURRENT_USER_ID && ch.creator_id === window.CURRENT_USER_ID));
         const subBtnText = isSub ? '✓ Подписан' : '+ Подписаться';
         const subBtnClass = isSub ? 'btn-secondary' : 'btn-primary';
+        const statusPill = isOwner ? '👑 Ваш канал' : (isSub ? '✓ В подписках' : '📡 Канал');
 
         return `
             <div class="channel-grid-card ${themeClass}" style="--channel-accent: ${escapeHtml(accentColor)};" onclick="openChannelDetail(${ch.id})">
                 <div class="channel-card-banner" ${bannerStyle}>
+                    <span class="channel-card-status-pill">${statusPill}</span>
                     <div class="channel-card-avatar-wrap">
                         <img src="${escapeHtml(ch.avatar_url || '/static/avatars/default_channel.svg')}" alt="Канал" class="channel-card-avatar">
                     </div>
@@ -10352,7 +10386,7 @@ function renderChannelsGrid(channels) {
                         <span class="channel-card-name" title="${escapeHtml(ch.name)}">${escapeHtml(ch.name)}</span>
                         <span class="channel-badge">${escapeHtml(badgeIcon)}</span>
                     </div>
-                    <span class="channel-card-handle">${escapeHtml(ch.handle)}</span>
+                    <span class="channel-card-handle">@${escapeHtml(ch.handle)}</span>
                     <span class="channel-card-subscribers">👥 ${ch.subscribers_count || 0} ${pluralizeMembers(ch.subscribers_count || 0)}</span>
                     <p class="channel-card-desc">${escapeHtml(ch.description || 'Нет описания канала')}</p>
                     <div class="channel-card-footer" onclick="event.stopPropagation()">
@@ -10360,7 +10394,7 @@ function renderChannelsGrid(channels) {
                             ${subBtnText}
                         </button>
                         <button class="btn btn-outline btn-xs" onclick="openChannelDetail(${ch.id})">
-                            Открыть →
+                            Открыть канал →
                         </button>
                     </div>
                 </div>
@@ -10425,7 +10459,11 @@ function closeChannelDetail() {
 function renderChannelDetailPage(ch) {
     const badgeIcon = ch.badge_icon || '📢';
     document.getElementById('channelHeroName').textContent = `${badgeIcon} ${ch.name}`;
-    document.getElementById('channelHeroHandle').textContent = ch.handle;
+    document.getElementById('channelHeroHandle').textContent = `@${ch.handle}`;
+    const crumbEl = document.getElementById('channelBreadcrumbHandle');
+    if (crumbEl) crumbEl.textContent = `@${ch.handle}`;
+    const offBadge = document.getElementById('channelOfficialBadge');
+    if (offBadge) offBadge.textContent = `${badgeIcon} КАНАЛ`;
     document.getElementById('channelHeroSubscribers').textContent = `👥 ${ch.subscribers_count || 0} ${pluralizeMembers(ch.subscribers_count || 0)}`;
     document.getElementById('channelHeroDesc').textContent = ch.description || 'У канала пока нет описания';
 
