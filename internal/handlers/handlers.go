@@ -32,17 +32,25 @@ type Handler struct {
 	socialGraph     *graph.Graph
 	rankingEngine   *ranking.Engine
 	federationSvc   *federation.Service
-	remoteGraphClient *graph.RemoteClient
-	hub             *events.Hub
-	tmpl            *template.Template
-	storyRepo       *repository.StoryRepository
-	collectionRepo  *repository.CollectionRepository
-	blockRepo       *repository.BlockRepository
+	remoteGraphClient    *graph.RemoteClient
+	federationServiceURL string
+	cryptoServiceURL     string
+	hub                  *events.Hub
+	tmpl                 *template.Template
+	storyRepo            *repository.StoryRepository
+	collectionRepo       *repository.CollectionRepository
+	blockRepo            *repository.BlockRepository
 }
 
 // SetRemoteGraphClient подключает удаленный gRPC микросервис графа и ранжирования.
 func (h *Handler) SetRemoteGraphClient(client *graph.RemoteClient) {
 	h.remoteGraphClient = client
+}
+
+// SetMicroserviceEndpoints регистрирует URL-адреса микросервисов федерации и криптографии.
+func (h *Handler) SetMicroserviceEndpoints(federationURL, cryptoURL string) {
+	h.federationServiceURL = federationURL
+	h.cryptoServiceURL = cryptoURL
 }
 
 func (h *Handler) SetStoryRepo(r *repository.StoryRepository) {

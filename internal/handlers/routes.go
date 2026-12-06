@@ -12,8 +12,12 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	uploadsFs := http.FileServer(http.Dir("web/uploads"))
 	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", noCacheFileServer(uploadsFs)))
 
-	// Web pages
+	// Web pages & Gateway health
 	mux.HandleFunc("GET /", h.Index)
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"ok","service":"web-gateway"}`))
+	})
 
 	// Auth API
 	mux.HandleFunc("POST /api/auth/register", h.Register)

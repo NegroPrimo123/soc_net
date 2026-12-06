@@ -86,6 +86,13 @@ func main() {
 		log.Printf("[Microservice Architecture] gRPC микросервис не обнаружен, используется локальный in-process движок (fallback: %v)", err)
 	}
 
+	fedAddr := os.Getenv("FEDERATION_SERVICE_ADDR")
+	cryptoAddr := os.Getenv("CRYPTO_SERVICE_ADDR")
+	if fedAddr != "" || cryptoAddr != "" {
+		h.SetMicroserviceEndpoints(fedAddr, cryptoAddr)
+		log.Printf("[Microservice Architecture] Federation=%q Crypto=%q", fedAddr, cryptoAddr)
+	}
+
 	mux := http.NewServeMux()
 	handlers.RegisterRoutes(mux, h)
 
